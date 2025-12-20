@@ -2,24 +2,24 @@ import java.util.*;
 
 public class Skipbo {
 
-
-    static final int initialCorrectDrawPileSize = 162;
-    static final int maxPlayers = 6;
-    static final int minPlayers = 2;
-    static final int maxDraw = 5;
-    static final int buildingPilesCount = 4;
-    static final int discardPilesCount = 4;
-    static final int winningBonus = 25;
-    static final int skipBoValue = 0;
-    static final int lowestCardValue = 1;
+    //always valid constants for SkipBo based on RuleBook
+    static final int INITIAL_CORRECT_DRAW_PILE_SIZE = 162;
+    static final int MAX_PLAYERS = 6;
+    static final int MIN_PLAYERS = 2;
+    static final int MAX_DRAW = 5;
+    static final int BUILDING_PILES_COUNT = 4;
+    static final int DISCARD_PILES_COUNT = 4;
+    static final int WINNING_BONUS = 25;
+    static final int SKIP_BO_VALUE = 0;
+    static final int LOWEST_CARD_VALUE = 1;
 
 //    normal game
-    static final int highestCardValue = 12;
-    static final int completeBuildingPileSize = highestCardValue-lowestCardValue+1;
-    static final int numberOfSkipBos = 18;
-    static final int numberOfSets = 12;
-    static final int cardsDealtLessPlayers = 30;
-    static final int cardsDealtMorePlayers = 20;
+    static final int HIGHEST_CARD_VALUE = 12;
+    static final int COMPLETE_BUILDING_PILE_SIZE = HIGHEST_CARD_VALUE - LOWEST_CARD_VALUE +1;
+    static final int NUMBER_OF_SKIP_BOS = 18;
+    static final int NUMBER_OF_SETS = 12;
+    static final int CARDS_DEALT_LESS_PLAYERS = 30;
+    static final int CARDS_DEALT_MORE_PLAYERS = 20;
 
 
 //    //easy mode
@@ -31,108 +31,144 @@ public class Skipbo {
 //    static final int cardsDealtMorePlayers = 20;
 
 
-
-    public static void main(String[] args) {
-        Random rand = new Random();
-
-        //actual important game setup
-        int numOfPLayers = 2;
+    //fixed values after setup
+    final int numOfPlayers;
+    final int startingPlayer;
+    final int noOfCardsDealt;
 
 
 
-        assert numOfPLayers <= maxPlayers & numOfPLayers >= minPlayers;
+    //mutatable game state values
+    List<Integer> drawPile;
+    List<List<Integer>> stockPiles;
+    List<List<Integer>> playerHands;
+    List<List<List<Integer>>> discardPiles;
+    List<List<Integer>> buildingPiles;
 
-        int startingPlayer = rand.nextInt(numOfPLayers);
-        System.out.println("Starting player is:"+ startingPlayer);
-        System.out.println();
+    int winningPlayer = -1;
+
+    int currentPlayer;
+    List<List<Integer>> currentPlayerDiscard;
+    List<Integer> currentPlayerHand;
+    List<Integer> currentPlayerStockPile;
 
 
+    public Skipbo(int numOfPlayers) {
 
-        List<Integer> drawPile = new ArrayList<>();
+        if (!(numOfPlayers <= MAX_PLAYERS & numOfPlayers >= MIN_PLAYERS)) {
+            throw new IllegalStateException(String.format("Number of players is %d instead of [%d, %d]", numOfPlayers, MIN_PLAYERS, MAX_PLAYERS));
+        }
 
 
-        //initialise draw
+        //setup of fixed values
+        this.numOfPlayers= numOfPlayers;
+        this.startingPlayer = new Random().nextInt(numOfPlayers);
+        if (numOfPlayers <= 4) {
+            noOfCardsDealt = CARDS_DEALT_LESS_PLAYERS;
+        }else{
+            noOfCardsDealt = CARDS_DEALT_MORE_PLAYERS;
+        }
 
-        for (int sets = 0; sets < numberOfSets; sets++) {
-            for (int cardNumber = lowestCardValue; cardNumber < highestCardValue + 1; cardNumber++) {
+        setUpGame();
+
+    }
+
+    public void setUpGame() {
+
+        drawPile  = new ArrayList<>();
+        stockPiles = new ArrayList<>();
+        playerHands = new ArrayList<>();
+        discardPiles = new ArrayList<>();
+        buildingPiles = new ArrayList<>();
+
+
+        //initialise drawPile
+        for (int sets = 0; sets < NUMBER_OF_SETS; sets++) {
+            for (int cardNumber = LOWEST_CARD_VALUE; cardNumber < HIGHEST_CARD_VALUE + 1; cardNumber++) {
                 drawPile.add(cardNumber);
             }
         }
-        for (int skipBo = 0; skipBo < numberOfSkipBos; skipBo++) {
-            drawPile.add(skipBoValue);
-            
+        for (int skipBo = 0; skipBo < NUMBER_OF_SKIP_BOS; skipBo++) {
+            drawPile.add(SKIP_BO_VALUE);
+
         }
-        System.out.println("Draw pile size is: " + drawPile.size());
-        assert drawPile.size() == initialCorrectDrawPileSize;
+
+        if (drawPile.size() != INITIAL_CORRECT_DRAW_PILE_SIZE) {
+            throw new IllegalStateException(String.format("Draw pile size is %d instead of %d", drawPile.size(), INITIAL_CORRECT_DRAW_PILE_SIZE));
+        }
 
         Collections.shuffle(drawPile);
 
-        int noOfCardsDealt;
-        if (numOfPLayers <= 4) {
-            noOfCardsDealt = cardsDealtLessPlayers;
-        }else{
-            noOfCardsDealt = cardsDealtMorePlayers;
-        }
 
+        //set up buildingPiles
 
-        //game piles - fixed at size of 4
-        List<List<Integer>> buildingPiles = new ArrayList<>();
-        for (int buildingPile = 0; buildingPile < buildingPilesCount; buildingPile++) {
+        for (int buildingPile = 0; buildingPile < BUILDING_PILES_COUNT; buildingPile++) {
             buildingPiles.add(new ArrayList<Integer>());
         }
 
         //set up player piles
-        List<List<Integer>> stockPiles = new ArrayList<>();
-        List<List<Integer>> playerHands = new ArrayList<>();
-        List<List<List<Integer>>> discardPiles = new ArrayList<>();
-
-        for (int player = 0; player < numOfPLayers; player++) {
+        for (int player = 0; player < numOfPlayers; player++) {
             stockPiles.add(new ArrayList<Integer>());
             playerHands.add(new ArrayList<Integer>());
             discardPiles.add(new ArrayList<List<Integer>>());
-            for (int discardPile = 0; discardPile < discardPilesCount; discardPile++) {
+            for (int discardPile = 0; discardPile < DISCARD_PILES_COUNT; discardPile++) {
                 discardPiles.get(player).add(new ArrayList<Integer>());
             }
         }
-        for (int player = 0; player < numOfPLayers; player++) {
+
+        //distribute cards to players
+        for (int player = 0; player < numOfPlayers; player++) {
 
             //distribute stockpile
             for (int cardDealt = 0; cardDealt < noOfCardsDealt; cardDealt++) {
                 stockPiles.get(player).add(drawPile.remove(0));
             }
-            assert stockPiles.get(player).size() == noOfCardsDealt;
+
+            if (stockPiles.get(player).size() != noOfCardsDealt) {
+                throw new IllegalStateException(String.format("Player %d's stockpile is size %d instead of %d", player, stockPiles.get(player).size(), noOfCardsDealt));
+            }
 
 
             //distribute starting hand
-            for (int draw = 0; draw < maxDraw; draw++) {
+            for (int draw = 0; draw < MAX_DRAW; draw++) {
                 playerHands.get(player).add(drawPile.remove(0));
             }
-            assert playerHands.get(player).size() == maxDraw;
+            if (playerHands.get(player).size() != MAX_DRAW) {
+                throw new IllegalStateException(String.format("Player %d's starting hand is size %d instead of %d", player, playerHands.get(player).size(), MAX_DRAW));
+            }
 
 
         }
-        assert drawPile.size() == initialCorrectDrawPileSize - (noOfCardsDealt + maxDraw)*numOfPLayers;
 
+        if (drawPile.size() != INITIAL_CORRECT_DRAW_PILE_SIZE - (noOfCardsDealt + MAX_DRAW)* numOfPlayers) {
+            throw new IllegalStateException(String.format("Draw pile is size %d instead of %d", drawPile.size(), INITIAL_CORRECT_DRAW_PILE_SIZE - (noOfCardsDealt + MAX_DRAW)* numOfPlayers));
+        }
 
-        int winningPlayer = -1;
-        int currentPlayer = startingPlayer;
+        currentPlayer = startingPlayer;
 
         Scanner sc = new Scanner(System.in);
-        String menu = """
+
+        final String discardCommand = "discard";
+        final String playFromHandCommand = "play";
+        final String playFromDiscardCommand = "playd";
+        final String playFromStockPileCommand = "plays";
+        final String menuCommand = "menu";
+
+        String menu = String.format("""
                 Available commands:
-                - discard [card value in hand] [discard pile index]
-                - play [card value in hand] [building pile index]
-                - playd [discard pile index] [building pile index]
-                - plays [building pile index] (play stockpile's top card)
-                - menu
-                """;
+                - %s [card value in hand] [discard pile index]
+                - %s [card value in hand] [building pile index]
+                - %s [discard pile index] [building pile index]
+                - %s [building pile index] (play stockpile's top card)
+                - %s
+                """, discardCommand, playFromHandCommand, playFromDiscardCommand, playFromStockPileCommand, menuCommand);
 
         mainGame:
         while (true) {
             //current player takes turn
-            List<List<Integer>> currentPlayerDiscard = discardPiles.get(currentPlayer);
-            List<Integer> currentPlayerHand = playerHands.get(currentPlayer);
-            List<Integer> currentPlayerStockPile = stockPiles.get(currentPlayer);
+            currentPlayerDiscard = discardPiles.get(currentPlayer);
+            currentPlayerHand = playerHands.get(currentPlayer);
+            currentPlayerStockPile = stockPiles.get(currentPlayer);
             //refill hand
 
             refillHand(currentPlayerHand, drawPile);
@@ -152,8 +188,9 @@ public class Skipbo {
                     List<String> inputArr =  new ArrayList<>(Arrays.asList(rawInput.split(" ")));
                     String command = inputArr.get(0);
                     System.out.println();
+
                     switch (command) {
-                        case "discard" -> {
+                        case discardCommand -> {
                             int valueToDiscard = Integer.parseInt(inputArr.get(1));
                             int discardPileIndex = Integer.parseInt(inputArr.get(2));
 
@@ -174,7 +211,7 @@ public class Skipbo {
                             break currentTurn;
                         }
 
-                        case "play" -> {
+                        case playFromHandCommand -> {
 
                             int valueToPlay = Integer.parseInt(inputArr.get(1));
                             int selectedBuildingPileIndex = Integer.parseInt(inputArr.get(2));
@@ -201,12 +238,12 @@ public class Skipbo {
                             System.out.println("Played " + playedCard + " into building pile " + selectedBuildingPileIndex);
 
                             //clears pile if full
-                            if (selectedBuildingPile.size() == completeBuildingPileSize) {
+                            if (selectedBuildingPile.size() == COMPLETE_BUILDING_PILE_SIZE) {
                                 System.out.printf("\n* Building pile %d is now complete. Clearing.\n\n", selectedBuildingPileIndex);
                                 selectedBuildingPile.clear();
                             }
-                            
-                            
+
+
                             //refill hand if played till empty
                             if (currentPlayerHand.isEmpty()) {
                                 System.out.println("\n* Hand is empty. Refilling. \n");
@@ -215,7 +252,7 @@ public class Skipbo {
 
                         }
 
-                        case "playd" -> {
+                        case playFromDiscardCommand -> {
 
                             int selectedDiscardPileIndex = Integer.parseInt(inputArr.get(1));
                             int selectedBuildingPileIndex = Integer.parseInt(inputArr.get(2));
@@ -243,7 +280,7 @@ public class Skipbo {
                             System.out.println("Played " + playedCard + " into building pile " + selectedBuildingPileIndex);
 
                             //clears pile if full
-                            if (selectedBuildingPile.size() == completeBuildingPileSize) {
+                            if (selectedBuildingPile.size() == COMPLETE_BUILDING_PILE_SIZE) {
                                 System.out.printf("\n* Building pile %d is now complete. Clearing.\n\n", selectedBuildingPileIndex);
                                 selectedBuildingPile.clear();
                             }
@@ -251,7 +288,7 @@ public class Skipbo {
                         }
 
 
-                        case "plays" -> {
+                        case playFromStockPileCommand -> {
 
                             int selectedBuildingPileIndex = Integer.parseInt(inputArr.get(1));
                             List<Integer> selectedBuildingPile = buildingPiles.get(selectedBuildingPileIndex);
@@ -269,14 +306,14 @@ public class Skipbo {
                             System.out.println("Played " + playedCard + " into building pile " + selectedBuildingPileIndex);
 
                             //clears pile if full
-                            if (selectedBuildingPile.size() == completeBuildingPileSize) {
+                            if (selectedBuildingPile.size() == COMPLETE_BUILDING_PILE_SIZE) {
                                 System.out.printf("\n* Building pile %d is now complete. Clearing.\n\n", selectedBuildingPileIndex);
                                 selectedBuildingPile.clear();
                             }
 
                         }
 
-                        case "menu" -> {
+                        case menuCommand -> {
                             System.out.println(menu);
                         }
 
@@ -293,7 +330,7 @@ public class Skipbo {
                     //continue;
                 }
                 //win check
-                for (int player = 0; player < numOfPLayers; player++) {
+                for (int player = 0; player < numOfPlayers; player++) {
                     if (stockPiles.get(player).isEmpty()) {
                         winningPlayer = player;
                         break mainGame;
@@ -307,7 +344,7 @@ public class Skipbo {
             System.out.print("Turn ended for player " + currentPlayer +". Press Enter to proceed: " );
             sc.nextLine();
             //next player
-            currentPlayer = (currentPlayer + 1) % numOfPLayers;
+            currentPlayer = (currentPlayer + 1) % numOfPlayers;
             System.out.println();
 
         }
@@ -315,22 +352,18 @@ public class Skipbo {
         System.out.println("Winning player is "+ winningPlayer);
 
 
-        int winningScore = winningBonus;
-        for (int player = 0; player < numOfPLayers; player++) {
+        int winningScore = WINNING_BONUS;
+        for (int player = 0; player < numOfPlayers; player++) {
             if (player != winningPlayer) {
                 winningScore += stockPiles.get(player).size()*5;
             }
         }
         System.out.println("Winning score: " + winningScore);
 
+    }
 
 
-
-
-
-
-
-
+    public static void main(String[] args) {
 
     }
 
@@ -359,7 +392,7 @@ public class Skipbo {
     }
 
     private static boolean cardPlayedIsInvalid(int selectedBuildingPileIndex, List<Integer> selectedBuildingPile, int valueToPlay) {
-        if (valueToPlay != skipBoValue) { //skip-bos can be played always, (assumes size is always valid)
+        if (valueToPlay != SKIP_BO_VALUE) { //skip-bos can be played always, (assumes size is always valid)
             if (selectedBuildingPile.isEmpty()) {
                 if (valueToPlay != 1) {
                     System.out.println("Starting card for blank building pile must be 1 or Skip-Bo");
@@ -378,7 +411,7 @@ public class Skipbo {
     }
 
     private static void refillHand(List<Integer> currentPlayerHand, List<Integer> drawPile) {
-        int missingCards = maxDraw- currentPlayerHand.size();
+        int missingCards = MAX_DRAW - currentPlayerHand.size();
         for (int missingCard = 0; missingCard < missingCards; missingCard++) {
             if (drawPile.isEmpty()) {
                 System.out.println("\n* DRAW PILE IS EMPTY.\n");
@@ -395,9 +428,9 @@ public class Skipbo {
         int buildingPileTopCardSupposedValue = -1;
 
         //deals with skip bos
-        if (buildingPileTopCard == skipBoValue) {
+        if (buildingPileTopCard == SKIP_BO_VALUE) {
             if (selectedBuildingPile.size() == 1) {
-                buildingPileTopCardSupposedValue = lowestCardValue;
+                buildingPileTopCardSupposedValue = LOWEST_CARD_VALUE;
             }
             else {
                 buildingPileTopCardSupposedValue = selectedBuildingPile.get(buildingPileIndex +1) + 2;

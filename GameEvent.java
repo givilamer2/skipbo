@@ -1,0 +1,7 @@
+public enum GameEvent {
+    GAME_STARTED,
+    GAME_OVER,
+    TURN_STARTED,
+    TURN_ENDED,
+    INVALID_PLAYER_COMMAND,
+}
