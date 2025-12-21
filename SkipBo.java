@@ -1,28 +1,29 @@
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
 
-public class Skipbo {
+public class SkipBo {
 
-    //always valid constants for SkipBo based on RuleBook
-    static final int INITIAL_CORRECT_DRAW_PILE_SIZE = 162;
-    static final int MAX_PLAYERS = 6;
-    static final int MIN_PLAYERS = 2;
-    static final int MAX_DRAW = 5;
-    static final int BUILDING_PILES_COUNT = 4;
-    static final int DISCARD_PILES_COUNT = 4;
-    static final int WINNING_BONUS = 25;
-    static final int SKIP_BO_VALUE = 0;
-    static final int LOWEST_CARD_VALUE = 1;
+    // constants based on skip-bo rules
+    private static final int INITIAL_CORRECT_DRAW_PILE_SIZE = 162;
+    private static final int MAX_PLAYERS = 6;
+    private static final int MIN_PLAYERS = 2;
+    private static final int MAX_DRAW = 5;
+    private static final int BUILDING_PILES_COUNT = 4;
+    private static final int DISCARD_PILES_COUNT = 4;
+    private static final int WINNING_BONUS = 25;
+    private static final int SKIP_BO_VALUE = 0;
+    private static final int LOWEST_CARD_VALUE = 1;
 
 //    normal game
-    static final int HIGHEST_CARD_VALUE = 12;
-    static final int COMPLETE_BUILDING_PILE_SIZE = HIGHEST_CARD_VALUE - LOWEST_CARD_VALUE +1;
-    static final int NUMBER_OF_SKIP_BOS = 18;
-    static final int NUMBER_OF_SETS = 12;
-    static final int CARDS_DEALT_LESS_PLAYERS = 30;
-    static final int CARDS_DEALT_MORE_PLAYERS = 20;
+    private static final int HIGHEST_CARD_VALUE = 12;
+    private static final int COMPLETE_BUILDING_PILE_SIZE = HIGHEST_CARD_VALUE - LOWEST_CARD_VALUE +1;
+    private static final int NUMBER_OF_SKIP_BOS = 18;
+    private static final int NUMBER_OF_SETS = 12;
+    private static final int CARDS_DEALT_LESS_PLAYERS = 30;
+    private static final int CARDS_DEALT_MORE_PLAYERS = 20;
 
 
-//    //easy mode
+//    //easy-dev mode
 //    static final int highestCardValue = 2;
 //    static final int completeBuildingPileSize = 2;
 //    static final int numberOfSkipBos = 10;
@@ -31,29 +32,52 @@ public class Skipbo {
 //    static final int cardsDealtMorePlayers = 20;
 
 
-    //fixed values after setup
-    final int numOfPlayers;
-    final int startingPlayer;
-    final int noOfCardsDealt;
+    //setup constants
+    private final int noOfCardsDealt;
+    private final List<skipBoObserver> listeners;
+
+    public final int numOfPlayers;
+    public final int startingPlayerIndex;
+
+    public final List<Player> playerList;
+
+    public final int gameSerial;
+
+
+    //mutatable game info for observers
+
+    //secret
+    public List<Integer> drawPile;
+    public List<List<Integer>> stockPiles;
+    public List<List<Integer>> playerHands;
+
+    //common game info
+    public List<List<List<Integer>>> discardPiles;
+    public List<List<Integer>> buildingPiles;
+    public List<Integer> playersVisibleStockPileCards;
+
+
+    //player turn info
+    public List<Integer> currentPlayerHand;
+
+
+    //internal but helpful for observers
+    public int currentPlayerIndex;
+    public List<List<Integer>> currentPlayerDiscard;
+    public List<Integer> currentPlayerStockPile;
+
+    public int winningPlayerIndex = -1;
+    public int winningScore = WINNING_BONUS;
 
 
 
-    //mutatable game state values
-    List<Integer> drawPile;
-    List<List<Integer>> stockPiles;
-    List<List<Integer>> playerHands;
-    List<List<List<Integer>>> discardPiles;
-    List<List<Integer>> buildingPiles;
+    public SkipBo(List<Player> playerList, List<skipBoObserver> listeners, int gameSerial) {
 
-    int winningPlayer = -1;
+        this.listeners = listeners;
+        this.gameSerial = gameSerial;
+        this.numOfPlayers = playerList.size();
+        this.playerList = playerList;
 
-    int currentPlayer;
-    List<List<Integer>> currentPlayerDiscard;
-    List<Integer> currentPlayerHand;
-    List<Integer> currentPlayerStockPile;
-
-
-    public Skipbo(int numOfPlayers) {
 
         if (!(numOfPlayers <= MAX_PLAYERS & numOfPlayers >= MIN_PLAYERS)) {
             throw new IllegalStateException(String.format("Number of players is %d instead of [%d, %d]", numOfPlayers, MIN_PLAYERS, MAX_PLAYERS));
@@ -61,8 +85,7 @@ public class Skipbo {
 
 
         //setup of fixed values
-        this.numOfPlayers= numOfPlayers;
-        this.startingPlayer = new Random().nextInt(numOfPlayers);
+        this.startingPlayerIndex = ThreadLocalRandom.current().nextInt(numOfPlayers);
         if (numOfPlayers <= 4) {
             noOfCardsDealt = CARDS_DEALT_LESS_PLAYERS;
         }else{
@@ -70,16 +93,23 @@ public class Skipbo {
         }
 
         setUpGame();
-
     }
 
-    public void setUpGame() {
+    private void updateObservers(GameEvent gameEvent) {
+        for (skipBoObserver listener : listeners) {
+            listener.onEvent(this, gameEvent);
+        }
+    }
+
+
+    private void setUpGame() {
 
         drawPile  = new ArrayList<>();
         stockPiles = new ArrayList<>();
         playerHands = new ArrayList<>();
         discardPiles = new ArrayList<>();
         buildingPiles = new ArrayList<>();
+        playersVisibleStockPileCards = new ArrayList<>();
 
 
         //initialise drawPile
@@ -128,6 +158,9 @@ public class Skipbo {
                 throw new IllegalStateException(String.format("Player %d's stockpile is size %d instead of %d", player, stockPiles.get(player).size(), noOfCardsDealt));
             }
 
+            //initialise stockpile top cards
+            playersVisibleStockPileCards.add(stockPiles.get(player).get(0));
+
 
             //distribute starting hand
             for (int draw = 0; draw < MAX_DRAW; draw++) {
@@ -140,11 +173,16 @@ public class Skipbo {
 
         }
 
+
+        if (playersVisibleStockPileCards.size() != numOfPlayers) {
+            throw new IllegalStateException(String.format("playersVisibleStockPileCards.size() [%d] != numOfPlayers [%d]", playersVisibleStockPileCards.size(), numOfPlayers));
+        }
+
         if (drawPile.size() != INITIAL_CORRECT_DRAW_PILE_SIZE - (noOfCardsDealt + MAX_DRAW)* numOfPlayers) {
             throw new IllegalStateException(String.format("Draw pile is size %d instead of %d", drawPile.size(), INITIAL_CORRECT_DRAW_PILE_SIZE - (noOfCardsDealt + MAX_DRAW)* numOfPlayers));
         }
 
-        currentPlayer = startingPlayer;
+        currentPlayerIndex = startingPlayerIndex;
 
         Scanner sc = new Scanner(System.in);
 
@@ -165,10 +203,18 @@ public class Skipbo {
 
         mainGame:
         while (true) {
+
+            //refreshes top cards before every turn
+            for (int playerIndex = 0; playerIndex < numOfPlayers; playerIndex++) {
+                playersVisibleStockPileCards.set(playerIndex, stockPiles.get(playerIndex).get(0));
+            }
+
+
             //current player takes turn
-            currentPlayerDiscard = discardPiles.get(currentPlayer);
-            currentPlayerHand = playerHands.get(currentPlayer);
-            currentPlayerStockPile = stockPiles.get(currentPlayer);
+            currentPlayerDiscard = discardPiles.get(currentPlayerIndex);
+            currentPlayerHand = playerHands.get(currentPlayerIndex);
+            currentPlayerStockPile = stockPiles.get(currentPlayerIndex);
+
             //refill hand
 
             refillHand(currentPlayerHand, drawPile);
@@ -182,7 +228,7 @@ public class Skipbo {
 
                 //execute move
                 try {
-                    printGameState(currentPlayer, stockPiles, discardPiles, buildingPiles, currentPlayerStockPile, currentPlayerHand, currentPlayerDiscard);
+                    printGameState(currentPlayerIndex, stockPiles, discardPiles, buildingPiles, currentPlayerStockPile, currentPlayerHand, currentPlayerDiscard);
                     System.out.print("Enter command: ");
                     String rawInput = sc.nextLine().toLowerCase();
                     List<String> inputArr =  new ArrayList<>(Arrays.asList(rawInput.split(" ")));
@@ -293,9 +339,9 @@ public class Skipbo {
                             int selectedBuildingPileIndex = Integer.parseInt(inputArr.get(1));
                             List<Integer> selectedBuildingPile = buildingPiles.get(selectedBuildingPileIndex);
 
-                            int stockPileTopCard = currentPlayerStockPile.get(0);
+
                             //checks rules for card to be played
-                            if (cardPlayedIsInvalid(selectedBuildingPileIndex, selectedBuildingPile, stockPileTopCard))
+                            if (cardPlayedIsInvalid(selectedBuildingPileIndex, selectedBuildingPile, currentPlayerStockPile.get(0)))
                                 continue;
 
 
@@ -304,6 +350,7 @@ public class Skipbo {
                             selectedBuildingPile.add(playedCard);
 
                             System.out.println("Played " + playedCard + " into building pile " + selectedBuildingPileIndex);
+
 
                             //clears pile if full
                             if (selectedBuildingPile.size() == COMPLETE_BUILDING_PILE_SIZE) {
@@ -332,7 +379,7 @@ public class Skipbo {
                 //win check
                 for (int player = 0; player < numOfPlayers; player++) {
                     if (stockPiles.get(player).isEmpty()) {
-                        winningPlayer = player;
+                        winningPlayerIndex = player;
                         break mainGame;
                     }
                 }
@@ -341,20 +388,19 @@ public class Skipbo {
 
 
             System.out.println();
-            System.out.print("Turn ended for player " + currentPlayer +". Press Enter to proceed: " );
+            System.out.print("Turn ended for player " + currentPlayerIndex +". Press Enter to proceed: ");
             sc.nextLine();
             //next player
-            currentPlayer = (currentPlayer + 1) % numOfPlayers;
+            currentPlayerIndex = (currentPlayerIndex + 1) % numOfPlayers;
             System.out.println();
 
         }
 
-        System.out.println("Winning player is "+ winningPlayer);
+        System.out.println("Winning player is "+ winningPlayerIndex);
 
 
-        int winningScore = WINNING_BONUS;
         for (int player = 0; player < numOfPlayers; player++) {
-            if (player != winningPlayer) {
+            if (player != winningPlayerIndex) {
                 winningScore += stockPiles.get(player).size()*5;
             }
         }

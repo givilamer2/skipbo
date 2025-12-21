@@ -1,0 +1,7 @@
+public enum NetworkCode {
+    GAME_STARTED,
+    GAME_OVER,
+    OPPONENT_TURN, YOUR_TURN,
+    OPPONENT_MOVED, YOU_MOVED,
+    TURN_ENDED,
+}
