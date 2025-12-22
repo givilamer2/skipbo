@@ -1,0 +1,4 @@
+public enum NetworkError {
+    CLIENT_THREAD_INTERRUPTED,
+    CLIENT_DISCONNECTED,
+}

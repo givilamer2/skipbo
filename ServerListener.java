@@ -3,9 +3,9 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.Scanner;
 
-public class Server {
+public class ServerListener {
 
-    static int port = 12345;
+    final int port = 12345;
 
     private static void startDuplexCommunication(Socket socket) {
         Thread serverListener = new Thread (()->{
@@ -36,17 +36,30 @@ public class Server {
 
 
     public static void main(String[] args)  {
+        ServerListener serverListener = new ServerListener();
+        serverListener.start();
+    }
 
+    private void start() {
         try (ServerSocket ss = new ServerSocket(port)){
-            System.out.println("Server started, waiting for client to connect.");
-            Socket client = ss.accept();
-            System.out.println("Connected to client: "+ client);
-            startDuplexCommunication(client);
+            System.out.println("Server started, waiting for clients to connect.");
+
+            while (true){
+                Socket client_conn = ss.accept();
+                System.out.println("Connecting to client from: "+ client_conn.getInetAddress());
+                ClientHandler connectedClient = new ClientHandler(client_conn);
+
+                int gameSerial = 1;
+                Player newPlayer = new Player();
+                ServerController.addClient(gameSerial, connectedClient, newPlayer);
+
+                new Thread (connectedClient).start();
+                System.out.printf("Player %s joined Game %d\n", newPlayer.name, gameSerial);
+            }
+
         }
         catch (IOException e) {
             e.printStackTrace();
         }
-
-
     }
 }
