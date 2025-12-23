@@ -1,4 +1,6 @@
 import java.util.*;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class SkipBo {
@@ -33,15 +35,18 @@ public class SkipBo {
 
 
     //setup constants
-    private final int noOfCardsDealt;
-    private final List<skipBoObserver> listeners;
 
+    private final List<SkipBoObserver> observers;
+    private final BlockingQueue<PlayerMove> incomingPlayerMoveQueue;
+    public final UUID gameID;
+
+
+    private final int noOfCardsDealt;
     public final int numOfPlayers;
     public final int startingPlayerIndex;
-
     public final List<Player> playerList;
 
-    public final int gameSerial;
+
 
 
     //mutatable game info for observers
@@ -69,14 +74,24 @@ public class SkipBo {
     public int winningPlayerIndex = -1;
     public int winningScore = WINNING_BONUS;
 
+    //mutable error messages for invalid moves
 
 
-    public SkipBo(List<Player> playerList, List<skipBoObserver> listeners, int gameSerial) {
 
-        this.listeners = listeners;
-        this.gameSerial = gameSerial;
+
+    public SkipBo(List<Player> playerList, List<SkipBoObserver> observers) {
+
+        //non-game stuff
+        this.observers = observers;
+        this.incomingPlayerMoveQueue = new LinkedBlockingQueue<>();
+        this.gameID = UUID.nameUUIDFromBytes((System.currentTimeMillis() + playerList.toString()).getBytes());
+
+
+        //game stuff
         this.numOfPlayers = playerList.size();
         this.playerList = playerList;
+
+
 
 
         if (!(numOfPlayers <= MAX_PLAYERS & numOfPlayers >= MIN_PLAYERS)) {
@@ -93,10 +108,11 @@ public class SkipBo {
         }
 
         setUpGame();
+
     }
 
-    private void updateObservers(GameEvent gameEvent) {
-        for (skipBoObserver listener : listeners) {
+    private void notifyObservers(GameEvent gameEvent) {
+        for (SkipBoObserver listener : observers) {
             listener.onEvent(this, gameEvent);
         }
     }
@@ -184,27 +200,13 @@ public class SkipBo {
 
         currentPlayerIndex = startingPlayerIndex;
 
-        Scanner sc = new Scanner(System.in);
 
-        final String discardCommand = "discard";
-        final String playFromHandCommand = "play";
-        final String playFromDiscardCommand = "playd";
-        final String playFromStockPileCommand = "plays";
-        final String menuCommand = "menu";
-
-        String menu = String.format("""
-                Available commands:
-                - %s [card value in hand] [discard pile index]
-                - %s [card value in hand] [building pile index]
-                - %s [discard pile index] [building pile index]
-                - %s [building pile index] (play stockpile's top card)
-                - %s
-                """, discardCommand, playFromHandCommand, playFromDiscardCommand, playFromStockPileCommand, menuCommand);
+        notifyObservers(GameEvent.GAME_STARTED);
 
         mainGame:
         while (true) {
 
-            //refreshes top cards before every turn
+            //refreshes top cards after every turn
             for (int playerIndex = 0; playerIndex < numOfPlayers; playerIndex++) {
                 playersVisibleStockPileCards.set(playerIndex, stockPiles.get(playerIndex).get(0));
             }
@@ -220,31 +222,30 @@ public class SkipBo {
             refillHand(currentPlayerHand, drawPile);
 
 
-            //menu printing
-            System.out.println(menu);
+            notifyObservers(GameEvent.TURN_STARTED);
+
 
             currentTurn:
             while (true) {
 
-                //execute move
-                try {
-                    printGameState(currentPlayerIndex, stockPiles, discardPiles, buildingPiles, currentPlayerStockPile, currentPlayerHand, currentPlayerDiscard);
-                    System.out.print("Enter command: ");
-                    String rawInput = sc.nextLine().toLowerCase();
-                    List<String> inputArr =  new ArrayList<>(Arrays.asList(rawInput.split(" ")));
-                    String command = inputArr.get(0);
-                    System.out.println();
 
-                    switch (command) {
-                        case discardCommand -> {
-                            int valueToDiscard = Integer.parseInt(inputArr.get(1));
-                            int discardPileIndex = Integer.parseInt(inputArr.get(2));
+                //execute move
+                try  {
+                    PlayerMove playerMove =  incomingPlayerMoveQueue.take();
+                    PlayerMoveType playerMoveType = playerMove.playerMoveType;
+                    List<Integer> playerMoveArgList = playerMove.arguments;
+
+
+                    switch (playerMoveType) {
+                        case PlayerMoveType.DISCARD -> {
+                            int valueToDiscard = playerMoveArgList.get(0);
+                            int discardPileIndex = playerMoveArgList.get(1);
 
 
                             int indexOfDiscard = currentPlayerHand.indexOf(valueToDiscard); //finds index
 
                             if (indexOfDiscard == -1) {
-                                System.out.println("Card value not found in hand. Try again");
+                                notifyObservers(GameEvent.CARD_NOT_FOUND_IN_HAND);
                                 continue;
                             }
 
@@ -257,15 +258,15 @@ public class SkipBo {
                             break currentTurn;
                         }
 
-                        case playFromHandCommand -> {
+                        case PlayerMoveType.PLAY_FROM_HAND -> {
 
-                            int valueToPlay = Integer.parseInt(inputArr.get(1));
-                            int selectedBuildingPileIndex = Integer.parseInt(inputArr.get(2));
+                            int valueToPlay = playerMoveArgList.get(0);
+                            int selectedBuildingPileIndex = playerMoveArgList.get(1);
 
                             int indexToPlay = currentPlayerHand.indexOf(valueToPlay); //finds index
 
                             if (indexToPlay == -1) {
-                                System.out.println("Card value not found in hand. Try again");
+                                notifyObservers(GameEvent.CARD_NOT_FOUND_IN_HAND);
                                 continue;
                             }
 
@@ -274,34 +275,33 @@ public class SkipBo {
                             List<Integer> selectedBuildingPile = buildingPiles.get(selectedBuildingPileIndex);
 
 
-                            if (cardPlayedIsInvalid(selectedBuildingPileIndex, selectedBuildingPile, valueToPlay)) continue;
+                            if (cardPlayedIsInvalid(selectedBuildingPileIndex, selectedBuildingPile, valueToPlay)) {continue;}
 
 
                             //play actual card
                             int playedCard = currentPlayerHand.remove(indexToPlay);
                             selectedBuildingPile.add(playedCard);
 
-                            System.out.println("Played " + playedCard + " into building pile " + selectedBuildingPileIndex);
 
                             //clears pile if full
                             if (selectedBuildingPile.size() == COMPLETE_BUILDING_PILE_SIZE) {
-                                System.out.printf("\n* Building pile %d is now complete. Clearing.\n\n", selectedBuildingPileIndex);
+                                notifyObservers(GameEvent.BUILDING_PILE_COMPLETED);
                                 selectedBuildingPile.clear();
                             }
 
 
                             //refill hand if played till empty
                             if (currentPlayerHand.isEmpty()) {
-                                System.out.println("\n* Hand is empty. Refilling. \n");
+                                notifyObservers(GameEvent.REFILLING_HAND);
                                 refillHand(currentPlayerHand, drawPile);
                             }
 
                         }
 
-                        case playFromDiscardCommand -> {
+                        case PlayerMoveType.PLAY_FROM_DISCARD_PILE -> {
 
-                            int selectedDiscardPileIndex = Integer.parseInt(inputArr.get(1));
-                            int selectedBuildingPileIndex = Integer.parseInt(inputArr.get(2));
+                            int selectedDiscardPileIndex = playerMoveArgList.get(0);
+                            int selectedBuildingPileIndex = playerMoveArgList.get(1);
 
                             List<Integer> selectedBuildingPile = buildingPiles.get(selectedBuildingPileIndex);
                             List<Integer> selectedDiscardPile = currentPlayerDiscard.get(selectedDiscardPileIndex);
@@ -334,9 +334,9 @@ public class SkipBo {
                         }
 
 
-                        case playFromStockPileCommand -> {
+                        case PlayerMoveType.PLAY_FROM_STOCK_PILE -> {
 
-                            int selectedBuildingPileIndex = Integer.parseInt(inputArr.get(1));
+                            int selectedBuildingPileIndex = playerMoveArgList.get(0);
                             List<Integer> selectedBuildingPile = buildingPiles.get(selectedBuildingPileIndex);
 
 
@@ -360,22 +360,17 @@ public class SkipBo {
 
                         }
 
-                        case menuCommand -> {
-                            System.out.println(menu);
-                        }
-
                         default -> {
-                            System.out.println("Unrecognised command");
+                            throw new RuntimeException("Unsupported command");
                         }
                     }
 
                 }
-                catch (Exception e) {
-//                    System.out.println("Invalid command");
-//                    System.out.println(e.getMessage());
-                    throw e;
-                    //continue;
+                catch (InterruptedException e) {
+                    throw new RuntimeException("SkipBo thread interrupted");
                 }
+
+
                 //win check
                 for (int player = 0; player < numOfPlayers; player++) {
                     if (stockPiles.get(player).isEmpty()) {
@@ -386,69 +381,37 @@ public class SkipBo {
 
             }
 
+            notifyObservers(GameEvent.TURN_ENDED);
 
-            System.out.println();
-            System.out.print("Turn ended for player " + currentPlayerIndex +". Press Enter to proceed: ");
-            sc.nextLine();
             //next player
             currentPlayerIndex = (currentPlayerIndex + 1) % numOfPlayers;
-            System.out.println();
 
         }
-
-        System.out.println("Winning player is "+ winningPlayerIndex);
-
 
         for (int player = 0; player < numOfPlayers; player++) {
             if (player != winningPlayerIndex) {
                 winningScore += stockPiles.get(player).size()*5;
             }
         }
-        System.out.println("Winning score: " + winningScore);
+
+        notifyObservers(GameEvent.GAME_OVER);
 
     }
 
 
-    public static void main(String[] args) {
 
-    }
-
-
-    private static void printGameState(int currentPlayer, List<List<Integer>> stockPiles, List<List<List<Integer>>> discardPiles, List<List<Integer>> buildingPiles, List<Integer> currentPlayerStockPile, List<Integer> currentPlayerHand, List<List<Integer>> currentPlayerDiscard) {
-        System.out.println("Current player is: " + currentPlayer);
-
-        System.out.print("Player Stock Piles: " );
-        stockPiles.forEach(inner -> System.out.print(inner.get(0) + " "));
-        System.out.println();
-
-
-        System.out.println("Player Discard Piles: " );
-        discardPiles.forEach(System.out::println);
-        System.out.println();
-
-        System.out.println("Building Piles: " + buildingPiles);
-
-        System.out.println();
-
-        System.out.println("Your stockpile top card, size: "+ currentPlayerStockPile.get(0) + "," + currentPlayerStockPile.size());
-
-        System.out.println("Your hand: "+ currentPlayerHand);
-
-        System.out.println("Your discard pile: "+ currentPlayerDiscard);
-    }
-
-    private static boolean cardPlayedIsInvalid(int selectedBuildingPileIndex, List<Integer> selectedBuildingPile, int valueToPlay) {
+    private boolean cardPlayedIsInvalid(int selectedBuildingPileIndex, List<Integer> selectedBuildingPile, int valueToPlay) {
         if (valueToPlay != SKIP_BO_VALUE) { //skip-bos can be played always, (assumes size is always valid)
             if (selectedBuildingPile.isEmpty()) {
                 if (valueToPlay != 1) {
-                    System.out.println("Starting card for blank building pile must be 1 or Skip-Bo");
+                    notifyObservers(GameEvent.INVALID_BUILDING_PILE_STARTING_CARD);
                     return true;
                 }
             }
             else {
                 int buildingPileTopCardSupposedValue = getBuildingPileTopCardSupposedValue(selectedBuildingPile, selectedBuildingPileIndex);
                 if (valueToPlay - buildingPileTopCardSupposedValue != 1) {
-                    System.out.printf("Must play a %d for Building pile %d\n", buildingPileTopCardSupposedValue+1, selectedBuildingPileIndex);
+                    notifyObservers(GameEvent.INVALID_BUILDING_PILE_CARD);
                     return true;
                 }
             }
@@ -456,11 +419,11 @@ public class SkipBo {
         return false;
     }
 
-    private static void refillHand(List<Integer> currentPlayerHand, List<Integer> drawPile) {
+    private void refillHand(List<Integer> currentPlayerHand, List<Integer> drawPile) {
         int missingCards = MAX_DRAW - currentPlayerHand.size();
         for (int missingCard = 0; missingCard < missingCards; missingCard++) {
             if (drawPile.isEmpty()) {
-                System.out.println("\n* DRAW PILE IS EMPTY.\n");
+                notifyObservers(GameEvent.DRAW_PILE_EMPTY);
                 break;
             }
             else {

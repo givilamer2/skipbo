@@ -2,6 +2,7 @@ import java.io.*;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.Scanner;
+import java.util.UUID;
 
 public class ServerListener {
 
@@ -49,7 +50,7 @@ public class ServerListener {
                 System.out.println("Connecting to client from: "+ client_conn.getInetAddress());
                 ClientHandler connectedClient = new ClientHandler(client_conn);
 
-                int gameSerial = 1;
+                UUID gameSerial = UUID.randomUUID();
                 Player newPlayer = new Player();
                 ServerController.addClient(gameSerial, connectedClient, newPlayer);
 

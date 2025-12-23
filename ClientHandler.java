@@ -8,7 +8,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 public class ClientHandler implements Runnable {
 
     public final Socket conn;
-    public final BlockingQueue<Payload> outQueue = new LinkedBlockingQueue<>();
+    public final BlockingQueue<ServerPayload> outQueue = new LinkedBlockingQueue<>();
     public final ObjectOutputStream objectOut;
 
 
@@ -18,8 +18,8 @@ public class ClientHandler implements Runnable {
     }
 
 
-    public void sendPayload(Payload payload) {
-        outQueue.add(payload);
+    public void sendPayload(ServerPayload serverPayload) {
+        outQueue.add(serverPayload);
     }
 
 
@@ -27,8 +27,8 @@ public class ClientHandler implements Runnable {
     public void run() {
         while (true) {
             try {
-                Payload outPayload = outQueue.take();
-                objectOut.writeObject(outPayload);
+                ServerPayload outServerPayload = outQueue.take();
+                objectOut.writeObject(outServerPayload);
                 objectOut.flush();
             }
             catch (InterruptedException e) {
