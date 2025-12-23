@@ -1,3 +1,10 @@
+package SkipBo.Server.Game;
+
+import SkipBo.Common.*;
+import SkipBo.Common.InGame.GameEvent;
+import SkipBo.Common.InGame.PlayerMove;
+import SkipBo.Common.InGame.PlayerMoveType;
+
 import java.util.*;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -62,21 +69,14 @@ public class SkipBo {
     public List<Integer> playersVisibleStockPileCards;
 
 
-    //player turn info
-    public List<Integer> currentPlayerHand;
 
 
     //internal but helpful for observers
     public int currentPlayerIndex;
-    public List<List<Integer>> currentPlayerDiscard;
-    public List<Integer> currentPlayerStockPile;
+
 
     public int winningPlayerIndex = -1;
     public int winningScore = WINNING_BONUS;
-
-    //mutable error messages for invalid moves
-
-
 
 
     public SkipBo(List<Player> playerList, List<SkipBoObserver> observers) {
@@ -112,8 +112,8 @@ public class SkipBo {
     }
 
     private void notifyObservers(GameEvent gameEvent) {
-        for (SkipBoObserver listener : observers) {
-            listener.onEvent(this, gameEvent);
+        for (SkipBoObserver observer : observers) {
+            observer.onEvent(this, gameEvent);
         }
     }
 
@@ -171,7 +171,7 @@ public class SkipBo {
             }
 
             if (stockPiles.get(player).size() != noOfCardsDealt) {
-                throw new IllegalStateException(String.format("Player %d's stockpile is size %d instead of %d", player, stockPiles.get(player).size(), noOfCardsDealt));
+                throw new IllegalStateException(String.format("SkipBo.Common.Player %d's stockpile is size %d instead of %d", player, stockPiles.get(player).size(), noOfCardsDealt));
             }
 
             //initialise stockpile top cards
@@ -183,7 +183,7 @@ public class SkipBo {
                 playerHands.get(player).add(drawPile.remove(0));
             }
             if (playerHands.get(player).size() != MAX_DRAW) {
-                throw new IllegalStateException(String.format("Player %d's starting hand is size %d instead of %d", player, playerHands.get(player).size(), MAX_DRAW));
+                throw new IllegalStateException(String.format("SkipBo.Common.Player %d's starting hand is size %d instead of %d", player, playerHands.get(player).size(), MAX_DRAW));
             }
 
 
@@ -205,20 +205,19 @@ public class SkipBo {
 
         mainGame:
         while (true) {
+            //current player takes turn
+
+            //for convenience
+            List<List<Integer>> currentPlayerDiscard = discardPiles.get(currentPlayerIndex);
+            List<Integer> currentPlayerHand = playerHands.get(currentPlayerIndex);
+            List<Integer> currentPlayerStockPile = stockPiles.get(currentPlayerIndex);
+
 
             //refreshes top cards after every turn
             for (int playerIndex = 0; playerIndex < numOfPlayers; playerIndex++) {
                 playersVisibleStockPileCards.set(playerIndex, stockPiles.get(playerIndex).get(0));
             }
-
-
-            //current player takes turn
-            currentPlayerDiscard = discardPiles.get(currentPlayerIndex);
-            currentPlayerHand = playerHands.get(currentPlayerIndex);
-            currentPlayerStockPile = stockPiles.get(currentPlayerIndex);
-
             //refill hand
-
             refillHand(currentPlayerHand, drawPile);
 
 
@@ -232,8 +231,8 @@ public class SkipBo {
                 //execute move
                 try  {
                     PlayerMove playerMove =  incomingPlayerMoveQueue.take();
-                    PlayerMoveType playerMoveType = playerMove.playerMoveType;
-                    List<Integer> playerMoveArgList = playerMove.arguments;
+                    PlayerMoveType playerMoveType = playerMove.playerMoveType();
+                    List<Integer> playerMoveArgList = playerMove.arguments();
 
 
                     switch (playerMoveType) {
@@ -244,10 +243,7 @@ public class SkipBo {
 
                             int indexOfDiscard = currentPlayerHand.indexOf(valueToDiscard); //finds index
 
-                            if (indexOfDiscard == -1) {
-                                notifyObservers(GameEvent.CARD_NOT_FOUND_IN_HAND);
-                                continue;
-                            }
+                            if (cardNotInHand(indexOfDiscard)) continue;
 
 
                             int discardedCard = currentPlayerHand.remove(indexOfDiscard); //pops card
@@ -265,10 +261,7 @@ public class SkipBo {
 
                             int indexToPlay = currentPlayerHand.indexOf(valueToPlay); //finds index
 
-                            if (indexToPlay == -1) {
-                                notifyObservers(GameEvent.CARD_NOT_FOUND_IN_HAND);
-                                continue;
-                            }
+                            if (cardNotInHand(indexToPlay)) continue;
 
                             //checks rules
 
@@ -284,10 +277,7 @@ public class SkipBo {
 
 
                             //clears pile if full
-                            if (selectedBuildingPile.size() == COMPLETE_BUILDING_PILE_SIZE) {
-                                notifyObservers(GameEvent.BUILDING_PILE_COMPLETED);
-                                selectedBuildingPile.clear();
-                            }
+                            clearBuildingPileIfFull(selectedBuildingPile);
 
 
                             //refill hand if played till empty
@@ -307,7 +297,7 @@ public class SkipBo {
                             List<Integer> selectedDiscardPile = currentPlayerDiscard.get(selectedDiscardPileIndex);
 
                             if (selectedDiscardPile.isEmpty()) {
-                                System.out.printf("Discard pile %d is empty\n", selectedDiscardPileIndex);
+                                notifyObservers(GameEvent.DISCARD_PILE_IS_EMPTY);
                                 continue;
                             }
 
@@ -323,13 +313,9 @@ public class SkipBo {
                             int playedCard = selectedDiscardPile.remove(0);
                             selectedBuildingPile.add(playedCard);
 
-                            System.out.println("Played " + playedCard + " into building pile " + selectedBuildingPileIndex);
 
                             //clears pile if full
-                            if (selectedBuildingPile.size() == COMPLETE_BUILDING_PILE_SIZE) {
-                                System.out.printf("\n* Building pile %d is now complete. Clearing.\n\n", selectedBuildingPileIndex);
-                                selectedBuildingPile.clear();
-                            }
+                            clearBuildingPileIfFull(selectedBuildingPile);
 
                         }
 
@@ -349,14 +335,9 @@ public class SkipBo {
                             int playedCard = currentPlayerStockPile.remove(0);
                             selectedBuildingPile.add(playedCard);
 
-                            System.out.println("Played " + playedCard + " into building pile " + selectedBuildingPileIndex);
-
 
                             //clears pile if full
-                            if (selectedBuildingPile.size() == COMPLETE_BUILDING_PILE_SIZE) {
-                                System.out.printf("\n* Building pile %d is now complete. Clearing.\n\n", selectedBuildingPileIndex);
-                                selectedBuildingPile.clear();
-                            }
+                            clearBuildingPileIfFull(selectedBuildingPile);
 
                         }
 
@@ -367,8 +348,11 @@ public class SkipBo {
 
                 }
                 catch (InterruptedException e) {
-                    throw new RuntimeException("SkipBo thread interrupted");
+                    throw new RuntimeException("SkipBo.Server.Game.SkipBo thread interrupted");
                 }
+
+
+                notifyObservers(GameEvent.MOVE_MADE);
 
 
                 //win check
@@ -398,20 +382,34 @@ public class SkipBo {
 
     }
 
+    private boolean cardNotInHand(int indexToPlay) {
+        if (indexToPlay == -1) {
+            notifyObservers(GameEvent.CARD_NOT_FOUND_IN_HAND);
+            return true;
+        }
+        return false;
+    }
+
+    private void clearBuildingPileIfFull(List<Integer> selectedBuildingPile) {
+        if (selectedBuildingPile.size() == COMPLETE_BUILDING_PILE_SIZE) {
+            notifyObservers(GameEvent.BUILDING_PILE_COMPLETED);
+            selectedBuildingPile.clear();
+        }
+    }
 
 
     private boolean cardPlayedIsInvalid(int selectedBuildingPileIndex, List<Integer> selectedBuildingPile, int valueToPlay) {
         if (valueToPlay != SKIP_BO_VALUE) { //skip-bos can be played always, (assumes size is always valid)
             if (selectedBuildingPile.isEmpty()) {
                 if (valueToPlay != 1) {
-                    notifyObservers(GameEvent.INVALID_BUILDING_PILE_STARTING_CARD);
+                    notifyObservers(GameEvent.INVALID_STARTING_CARD_FOR_BUILDING_PILE);
                     return true;
                 }
             }
             else {
                 int buildingPileTopCardSupposedValue = getBuildingPileTopCardSupposedValue(selectedBuildingPile, selectedBuildingPileIndex);
                 if (valueToPlay - buildingPileTopCardSupposedValue != 1) {
-                    notifyObservers(GameEvent.INVALID_BUILDING_PILE_CARD);
+                    notifyObservers(GameEvent.INVALID_CARD_FOR_BUILDING_PILE);
                     return true;
                 }
             }

@@ -1,3 +1,4 @@
+package SkipBo.Common.InGame;
 
 public enum PlayerMoveType {
     DISCARD ("discard", 2, false),

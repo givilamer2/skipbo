@@ -1,0 +1,56 @@
+package SkipBo.Common.InGame;
+
+import java.util.Locale;
+
+public enum GameEvent {
+    //internal server-use only
+    TURN_STARTED (Type.INTERNAL_SERVER_ONLY),
+    MOVE_MADE (Type.INTERNAL_SERVER_ONLY),
+
+    //server -> client codes below
+
+    GAME_STARTED (Type.GAME_STATE_UPDATED),
+    OPPONENT_MOVED (Type.GAME_STATE_UPDATED),
+    YOU_MOVED (Type.GAME_STATE_UPDATED),
+
+    //notification only
+    GAME_OVER,
+    TURN_ENDED,
+    OPPONENT_TURN,
+    YOUR_TURN,
+    BUILDING_PILE_COMPLETED,
+    REFILLING_HAND,
+    DRAW_PILE_EMPTY,
+
+    //invalid moves
+    CARD_NOT_FOUND_IN_HAND (Type.INVALID_MOVE),
+    DISCARD_PILE_IS_EMPTY(Type.INVALID_MOVE),
+    INVALID_STARTING_CARD_FOR_BUILDING_PILE(Type.INVALID_MOVE),
+    INVALID_CARD_FOR_BUILDING_PILE(Type.INVALID_MOVE)
+
+
+    ;
+
+    GameEvent(Type type) {
+        this.type = type;
+    }
+
+    GameEvent() {
+        this(Type.SERVER_NOTIFICATION);
+    }
+
+
+    public enum Type {
+        INTERNAL_SERVER_ONLY,
+        GAME_STATE_UPDATED,
+        INVALID_MOVE,
+        SERVER_NOTIFICATION,
+    }
+
+    private final Type type;
+
+
+    public Type getEventType() {
+        return type;
+    }
+}

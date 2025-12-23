@@ -1,0 +1,43 @@
+package SkipBo.Common.Protocol;
+
+import SkipBo.Common.Player;
+import SkipBo.Server.Game.SkipBo;
+
+import java.io.Serializable;
+import java.util.List;
+
+public class PlayerTurnInfo implements Serializable {
+    public final List<Integer> playerHand;
+    public final List<Integer> playersVisibleStockPileCards;
+    public final List<List<Integer>> buildingPiles;
+    public final List<List<List<Integer>>> discardPiles;
+
+    public final List<Player> playerList;
+    public final int startingPlayerIndex;
+    public final int currentPlayerIndex;
+
+    public PlayerTurnInfo(SkipBo skipBo, Player player) {
+        this.currentPlayerIndex = skipBo.currentPlayerIndex;
+        this.playerHand = skipBo.playerHands.get(skipBo.playerList.indexOf(player));
+        this.playersVisibleStockPileCards = skipBo.playersVisibleStockPileCards;
+        this.buildingPiles = skipBo.buildingPiles;
+        this.discardPiles = skipBo.discardPiles;
+        this.startingPlayerIndex = skipBo.startingPlayerIndex;
+        this.playerList = skipBo.playerList;
+    }
+
+
+    @Override
+    public String toString() {
+        final StringBuilder sb = new StringBuilder("PlayerTurnInfo{");
+        sb.append("playerHand=").append(playerHand);
+        sb.append(", playersVisibleStockPileCards=").append(playersVisibleStockPileCards);
+        sb.append(", buildingPiles=").append(buildingPiles);
+        sb.append(", discardPiles=").append(discardPiles);
+        sb.append(", playerList=").append(playerList);
+        sb.append(", startingPlayerIndex=").append(startingPlayerIndex);
+        sb.append(", currentPlayerIndex=").append(currentPlayerIndex);
+        sb.append('}');
+        return sb.toString();
+    }
+}
