@@ -1,4 +1,4 @@
-package SkipBo.Common.InGame;
+package SkipBo.Common.ClientToServer;
 
 import java.io.Serializable;
 import java.util.List;

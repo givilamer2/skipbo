@@ -1,6 +1,5 @@
-package SkipBo.Server;
+package SkipBo.Common.ServerToClient;
 
-import SkipBo.Common.InGame.GameEvent;
 import SkipBo.Common.Player;
 
 public record GameEventWrapper (GameEvent gameEvent, Player targetedPlayer) {}

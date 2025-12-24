@@ -1,17 +1,17 @@
-package SkipBo.Server.Game;
+package SkipBo.Server;
 
-import SkipBo.Common.*;
-import SkipBo.Common.InGame.GameEvent;
-import SkipBo.Common.InGame.PlayerMove;
-import SkipBo.Common.InGame.PlayerMoveType;
-import SkipBo.Server.GameEventWrapper;
+import SkipBo.Common.ServerToClient.GameEvent;
+import SkipBo.Common.Player;
+import SkipBo.Common.ClientToServer.PlayerMove;
+import SkipBo.Common.ClientToServer.PlayerMoveType;
+import SkipBo.Common.ServerToClient.GameEventWrapper;
 
 import java.util.*;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadLocalRandom;
 
-public class SkipBo {
+public class ServerModel {
 
     // constants based on skip-bo rules
     private static final int INITIAL_CORRECT_DRAW_PILE_SIZE = 162;
@@ -44,9 +44,9 @@ public class SkipBo {
 
     //setup constants
 
-    private final List<SkipBoObserver> observers = new ArrayList<>();
+    private final List<ServerModelObserver> observers = new ArrayList<>();
 
-    public void addObserver(SkipBoObserver skipBoObserver){observers.add(skipBoObserver);}
+    public void addObserver(ServerModelObserver serverModelObserver){observers.add(serverModelObserver);}
 
 
     private final BlockingQueue<PlayerMove> incomingPlayerMoveQueue = new LinkedBlockingQueue<>();
@@ -93,7 +93,7 @@ public class SkipBo {
     /**
      * @requires need to set observers manually afterwards
      */
-    public SkipBo(List<Player> playerList) {
+    public ServerModel(List<Player> playerList) {
         //non-game stuff
         this.gameID = UUID.nameUUIDFromBytes((System.currentTimeMillis() + playerList.toString()).getBytes());
 
@@ -116,14 +116,14 @@ public class SkipBo {
     }
 
     private void notifyObservers(GameEvent gameEvent, Player player) {
-        for (SkipBoObserver observer : observers) {
+        for (ServerModelObserver observer : observers) {
             observer.onEvent(this, new GameEventWrapper(gameEvent, player));
         }
     }
 
     private void notifyObservers(GameEvent gameEvent) {
         Player currentPlayer = playerList.get(currentPlayerIndex);
-        for (SkipBoObserver observer : observers) {
+        for (ServerModelObserver observer : observers) {
             observer.onEvent(this, new GameEventWrapper(gameEvent, currentPlayer));
         }
     }

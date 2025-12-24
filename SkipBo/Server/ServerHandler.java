@@ -1,13 +1,12 @@
 package SkipBo.Server;
 
-import SkipBo.Client.ClientPayload;
+import SkipBo.Common.ClientToServer.ClientPayload;
 import SkipBo.Common.Player;
-import SkipBo.Common.Protocol.NetworkError;
-import SkipBo.Server.Game.ServerController;
+import SkipBo.Common.Unused.NetworkError;
+import SkipBo.Common.ServerToClient.ServerPayload;
 
 import java.io.*;
 import java.net.Socket;
-import java.util.List;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 

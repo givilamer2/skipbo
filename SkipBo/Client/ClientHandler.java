@@ -1,7 +1,7 @@
 package SkipBo.Client;
 
 import SkipBo.Common.Player;
-import SkipBo.Server.ServerPayload;
+import SkipBo.Common.ServerToClient.ServerPayload;
 
 import java.io.*;
 import java.net.Socket;

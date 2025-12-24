@@ -1,4 +1,4 @@
-package SkipBo.Common.InGame;
+package SkipBo.Common.ServerToClient;
 
 public enum GameEvent {
     //internal server-use only

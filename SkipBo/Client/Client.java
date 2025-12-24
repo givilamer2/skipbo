@@ -12,6 +12,10 @@ public class Client {
     final static int reconnect_interval_seconds = 2;
 
     public static void main(String[] args) throws IOException {
+        startClient(server_address, port);
+    }
+
+    public static void startClient(String server_address, int port) throws IOException {
         ClientView clientView = new ClientView();
         ClientTUI clientTUI = new ClientTUI(clientView);
 

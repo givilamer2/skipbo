@@ -1,7 +1,4 @@
-package SkipBo.Server;
-
-import SkipBo.Common.InGame.GameEvent;
-import SkipBo.Common.Protocol.PlayerTurnInfo;
+package SkipBo.Common.ServerToClient;
 
 import java.io.Serializable;
 

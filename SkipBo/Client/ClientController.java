@@ -1,9 +1,10 @@
 package SkipBo.Client;
 
-import SkipBo.Common.InGame.GameEvent;
-import SkipBo.Common.InGame.PlayerMove;
-import SkipBo.Common.Protocol.PlayerTurnInfo;
-import SkipBo.Server.ServerPayload;
+import SkipBo.Common.ServerToClient.GameEvent;
+import SkipBo.Common.ClientToServer.PlayerMove;
+import SkipBo.Common.ClientToServer.ClientPayload;
+import SkipBo.Common.ServerToClient.PlayerTurnInfo;
+import SkipBo.Common.ServerToClient.ServerPayload;
 
 import java.util.UUID;
 

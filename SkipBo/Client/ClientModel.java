@@ -1,7 +1,7 @@
 package SkipBo.Client;
 
 import SkipBo.Common.Player;
-import SkipBo.Common.Protocol.PlayerTurnInfo;
+import SkipBo.Common.ServerToClient.PlayerTurnInfo;
 
 import java.util.ArrayList;
 import java.util.List;

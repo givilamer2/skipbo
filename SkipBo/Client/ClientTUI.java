@@ -1,7 +1,7 @@
 package SkipBo.Client;
 
-import SkipBo.Common.InGame.PlayerMove;
-import SkipBo.Common.InGame.PlayerMoveType;
+import SkipBo.Common.ClientToServer.PlayerMove;
+import SkipBo.Common.ClientToServer.PlayerMoveType;
 import SkipBo.Common.Player;
 
 import java.util.ArrayList;
@@ -50,11 +50,6 @@ public class ClientTUI extends Thread{
         }
 
     }
-
-    public static void main(String[] args) {
-
-    }
-
 
 
 

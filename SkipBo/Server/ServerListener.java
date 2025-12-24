@@ -1,9 +1,6 @@
 package SkipBo.Server;
 
 import SkipBo.Common.Player;
-import SkipBo.Server.Game.ServerController;
-import SkipBo.Server.Game.ServerView;
-import SkipBo.Server.Game.SkipBo;
 
 import java.io.*;
 import java.net.ServerSocket;
@@ -13,13 +10,14 @@ import java.util.List;
 
 public class ServerListener {
 
-    final static int port = 12345;
+    final int port;
     final static int minStart = 2;
 
     private final ServerController serverController;
 
-    public ServerListener(ServerController serverController) {
+    public ServerListener(ServerController serverController, int port) {
         this.serverController = serverController;
+        this.port = port;
     }
 
 

@@ -1,6 +1,4 @@
-package SkipBo.Client;
-
-import SkipBo.Common.InGame.PlayerMove;
+package SkipBo.Common.ClientToServer;
 
 import java.io.Serializable;
 import java.util.UUID;

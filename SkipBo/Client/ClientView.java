@@ -1,9 +1,9 @@
 package SkipBo.Client;
 
-import SkipBo.Common.InGame.GameEvent;
-import SkipBo.Common.InGame.PlayerMoveType;
+import SkipBo.Common.ServerToClient.GameEvent;
+import SkipBo.Common.ClientToServer.PlayerMoveType;
 import SkipBo.Common.Player;
-import SkipBo.Common.Protocol.PlayerTurnInfo;
+import SkipBo.Common.ServerToClient.PlayerTurnInfo;
 
 import java.io.PrintStream;
 import java.util.ArrayList;

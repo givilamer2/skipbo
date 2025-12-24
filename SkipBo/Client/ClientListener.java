@@ -1,11 +1,7 @@
 package SkipBo.Client;
 
-import SkipBo.Common.Player;
-
 import java.io.IOException;
-import java.io.PrintStream;
 import java.net.Socket;
-import java.util.Scanner;
 import java.util.concurrent.TimeUnit;
 
 public class ClientListener {

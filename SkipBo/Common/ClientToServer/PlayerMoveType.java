@@ -1,4 +1,4 @@
-package SkipBo.Common.InGame;
+package SkipBo.Common.ClientToServer;
 
 public enum PlayerMoveType {
     DISCARD ("discard", "[card value in hand] [discard pile index]" ,2, false),
