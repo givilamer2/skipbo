@@ -2,10 +2,10 @@ package SkipBo.Common.InGame;
 
 import java.io.Serializable;
 import java.util.List;
+import java.util.UUID;
 
 
-
-public record PlayerMove(PlayerMoveType playerMoveType, List<Integer> arguments) implements Serializable {
+public record PlayerMove(UUID PlayerID, PlayerMoveType playerMoveType, List<Integer> arguments) implements Serializable {
 
     /**
      * @requires number of args be validated before creation

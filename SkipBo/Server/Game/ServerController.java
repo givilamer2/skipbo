@@ -1,45 +1,74 @@
 package SkipBo.Server.Game;
 
+import SkipBo.Client.ClientPayload;
 import SkipBo.Common.*;
 import SkipBo.Common.InGame.GameEvent;
 import SkipBo.Common.Protocol.NetworkError;
 import SkipBo.Common.Protocol.PlayerTurnInfo;
-import SkipBo.Common.Protocol.ServerPayload;
+import SkipBo.Server.GameEventWrapper;
+import SkipBo.Server.ServerPayload;
 import SkipBo.Server.ServerHandler;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.stream.Collectors;
 
 public class ServerController implements SkipBoObserver {
 
+    private static final Map<UUID, Map<Player, ServerHandler>> gameUUIDToClientsMap = new ConcurrentHashMap<>();
 
-    public static final Map<UUID, Map<Player, ServerHandler>> clientMap = new ConcurrentHashMap<>();
+    private static final Map<UUID, SkipBo> gameIDToSkipBoMap = new ConcurrentHashMap<>();
+
+    public void addNewGameAndStart(List<Player> playerList, List<ServerHandler> clientList) {
+        SkipBo skipbo = new SkipBo(playerList);
+        gameIDToSkipBoMap.put(skipbo.gameID, skipbo);
+        Map<Player, ServerHandler> playerAndClientMap = new ConcurrentHashMap<>();
+        for (int i = 0; i < playerList.size(); i++) {
+            Player player = playerList.get(i);
+            ServerHandler client = clientList.get(i);
+            playerAndClientMap.put(player, client);
+            client.run();
+        }
+        gameUUIDToClientsMap.put(skipbo.gameID, playerAndClientMap);
+        skipbo.addObserver(this);
+        skipbo.addObserver(new ServerView());
+        skipbo.startGame();
+    }
+
+
+    public void handleIncomingClientPayload(ClientPayload clientPayload) {
+        SkipBo skipBo = gameIDToSkipBoMap.get(clientPayload.gameID());
+        if (skipBo == null) throw new RuntimeException("Game not found");
+
+        skipBo.enqueuePlayerMove(clientPayload.playerMove());
+    }
+
+
 
     public static void handleClientErrors(ServerHandler serverHandler, NetworkError networkError) {
     }
 
     public static void addClient(UUID gameSerial, ServerHandler connectedClient, Player player) {
-        if (!clientMap.containsKey(gameSerial)) {
+        if (!gameUUIDToClientsMap.containsKey(gameSerial)) {
             Map<Player, ServerHandler> newGameMap = new ConcurrentHashMap<>();
             newGameMap.put(player, connectedClient);
-            clientMap.put(gameSerial, newGameMap);
+            gameUUIDToClientsMap.put(gameSerial, newGameMap);
         }
         else {
-            clientMap.get(gameSerial).put(player, connectedClient);
+            gameUUIDToClientsMap.get(gameSerial).put(player, connectedClient);
         }
     }
 
 
+
     @Override
-    public void onEvent(SkipBo skipBo, GameEvent gameEvent) {
+    public void onEvent(SkipBo skipBo, GameEventWrapper gameEventWrapper) {
+        GameEvent gameEvent = gameEventWrapper.gameEvent();
+        Player targetedPlayer = gameEventWrapper.targetedPlayer();
 
         ServerPayload serverPayload;
         String messageForAll, messageForAllExceptPlayer, messageForPlayer;
         Player currentPlayer = skipBo.playerList.get(skipBo.currentPlayerIndex);
+        GameEvent.Type gameEventType = gameEvent.getEventType();
 
         switch (gameEvent) {
             case GameEvent.GAME_STARTED -> {
@@ -51,14 +80,14 @@ public class ServerController implements SkipBoObserver {
             }
             case GameEvent.GAME_OVER -> {
                 Player winningPlayer = skipBo.playerList.get(skipBo.winningPlayerIndex);
-                messageForAll = "GAME OVER\nCongratulations! SkipBo.Common.Player %s has won with a winning score of %d!\n".formatted(winningPlayer.name, skipBo.winningScore);
+                messageForAll = "GAME OVER\nCongratulations! Player %s has won with a winning score of %d!\n".formatted(winningPlayer.name, skipBo.winningScore);
 
                 serverPayload = new ServerPayload(GameEvent.GAME_OVER, messageForAll, null);
                 sendPayloadToAll(skipBo.gameID, serverPayload);
             }
 
             case GameEvent.TURN_ENDED -> {
-                messageForAll = "Turn has ended for player %d".formatted(skipBo.currentPlayerIndex);
+                messageForAll = "Turn has ended for targetedPlayer %d".formatted(skipBo.currentPlayerIndex);
 
                 serverPayload = new ServerPayload(GameEvent.TURN_ENDED, messageForAll, null);
                 sendPayloadToAll(skipBo.gameID, serverPayload);
@@ -68,7 +97,7 @@ public class ServerController implements SkipBoObserver {
                 serverPayload = new ServerPayload(GameEvent.YOUR_TURN, messageForPlayer, null);
                 sendPayloadToOne(skipBo.gameID, currentPlayer, serverPayload);
 
-                messageForAllExceptPlayer = "Turn has started for player %s".formatted(currentPlayer.name);
+                messageForAllExceptPlayer = "Turn has started for Player %s".formatted(currentPlayer.name);
                 for (Player player : skipBo.playerList) {
                     if (player != currentPlayer) {
                         serverPayload = new ServerPayload(GameEvent.OPPONENT_TURN, messageForAllExceptPlayer, null);
@@ -90,44 +119,42 @@ public class ServerController implements SkipBoObserver {
                         sendPayloadToOne(skipBo.gameID, nonPlayer, serverPayload);
                     }
                 }
+            }
+
+//            case GameEvent.NOT_YOUR_TURN -> {
+//                serverPayload = new ServerPayload(gameEvent, null, null);
+//                sendPayloadToOne(skipBo.gameID, targetedPlayer, serverPayload);
+//
+//            }
+
+            default -> {
+                switch (gameEventType) {
+                    case INVALID_MOVE -> {
+                        serverPayload = new ServerPayload(gameEvent, null, null);
+                        sendPayloadToOne(skipBo.gameID, targetedPlayer, serverPayload);
+                    }
+                    case SERVER_BROADCAST -> {
+                        serverPayload = new ServerPayload(gameEvent, null, null);
+                        sendPayloadToAll(skipBo.gameID, serverPayload);
+                    }
+                }
 
 
             }
-
-            case    CARD_NOT_FOUND_IN_HAND, DISCARD_PILE_IS_EMPTY, INVALID_STARTING_CARD_FOR_BUILDING_PILE,
-                    INVALID_CARD_FOR_BUILDING_PILE -> {
-
-                serverPayload = new ServerPayload(gameEvent, null, null);
-                sendPayloadToOne(skipBo.gameID, currentPlayer, serverPayload);
-
-            }
-
-            case  BUILDING_PILE_COMPLETED,
-                  REFILLING_HAND,
-                  DRAW_PILE_EMPTY -> {
-
-                serverPayload = new ServerPayload(gameEvent, null, null);
-                sendPayloadToAll(skipBo.gameID, serverPayload);
-
-            }
-
-
-            default -> throw new IllegalStateException("Unexpected value: " + gameEvent);
         };
 
     }
 
 
     private static void sendPayloadToAll(UUID gameSerial, ServerPayload serverPayload) {
-        for (Map.Entry<Player, ServerHandler> player_client : clientMap.get(gameSerial).entrySet()) {
+        for (Map.Entry<Player, ServerHandler> player_client : gameUUIDToClientsMap.get(gameSerial).entrySet()) {
             ServerHandler serverHandler = player_client.getValue();
             serverHandler.sendPayload(serverPayload);
         }
     }
 
     private static void sendPayloadToOne(UUID gameSerial, Player player, ServerPayload serverPayload) {
-        ServerHandler serverHandler = clientMap.get(gameSerial).get(player);
+        ServerHandler serverHandler = gameUUIDToClientsMap.get(gameSerial).get(player);
         serverHandler.sendPayload(serverPayload);
     }
-
 }

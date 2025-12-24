@@ -3,23 +3,32 @@ package SkipBo.Client;
 import SkipBo.Common.Player;
 
 import java.io.IOException;
+import java.io.PrintStream;
 import java.net.Socket;
 import java.util.Scanner;
 import java.util.concurrent.TimeUnit;
 
 public class ClientListener {
 
-    public static final int port = 12345;
 
-    private static Socket connectToServer(int reconnectInterval) {
+    
+    private final ClientView clientView;
+
+    public ClientListener(ClientView clientView) {
+        this.clientView = clientView;
+    }
+
+
+    public Socket connectToServer(String serverAddress, int port, int reconnectInterval) {
         Socket server_conn;
         while (true) {
             try {
-                server_conn = new Socket("localhost", ClientListener.port);
+                clientView.println("Connecting to %s:%d...".formatted(serverAddress, port));
+                server_conn = new Socket(serverAddress, port);
                 break;
             }
             catch (IOException e) {
-                System.out.println("Server is not up yet. Retrying");
+                clientView.println("Server is not up yet. Retrying");
                 try {
                     TimeUnit.SECONDS.sleep(reconnectInterval);
                 }
@@ -28,35 +37,16 @@ public class ClientListener {
                 }
             }
         }
-        System.out.println("Connected to server: " + server_conn);
+        clientView.println("Connected to server: " + server_conn);
         return server_conn;
     }
 
-    private static Player getPlayerName() {
-        Scanner sc = new Scanner(System.in);
-        System.out.print("Enter player name: ");
-        String playerName =  sc.nextLine();
-        if (playerName.isBlank()) {
-            return new Player();
-        }
-        return new Player(playerName);
-    }
 
 
 
 
-    public static void main(String[] args) throws IOException {
 
 
-//        Player player = getPlayerName();
-        Player player = new Player();
-
-        System.out.println(player);
-        Socket server_conn = connectToServer(2);
-        Thread serverHandlerThread = new Thread(new ClientHandler(server_conn, player));
-        serverHandlerThread.start();
-
-    }
 
 
 

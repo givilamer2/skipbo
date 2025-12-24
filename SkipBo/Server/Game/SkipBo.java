@@ -4,6 +4,7 @@ import SkipBo.Common.*;
 import SkipBo.Common.InGame.GameEvent;
 import SkipBo.Common.InGame.PlayerMove;
 import SkipBo.Common.InGame.PlayerMoveType;
+import SkipBo.Server.GameEventWrapper;
 
 import java.util.*;
 import java.util.concurrent.BlockingQueue;
@@ -23,28 +24,38 @@ public class SkipBo {
     private static final int SKIP_BO_VALUE = 0;
     private static final int LOWEST_CARD_VALUE = 1;
 
-//    normal game
-    private static final int HIGHEST_CARD_VALUE = 12;
-    private static final int COMPLETE_BUILDING_PILE_SIZE = HIGHEST_CARD_VALUE - LOWEST_CARD_VALUE +1;
-    private static final int NUMBER_OF_SKIP_BOS = 18;
-    private static final int NUMBER_OF_SETS = 12;
-    private static final int CARDS_DEALT_LESS_PLAYERS = 30;
-    private static final int CARDS_DEALT_MORE_PLAYERS = 20;
+////    normal game
+//    private static final int HIGHEST_CARD_VALUE = 12;
+//    private static final int COMPLETE_BUILDING_PILE_SIZE = HIGHEST_CARD_VALUE - LOWEST_CARD_VALUE +1;
+//    private static final int NUMBER_OF_SKIP_BOS = 18;
+//    private static final int NUMBER_OF_SETS = 12;
+//    private static final int CARDS_DEALT_LESS_PLAYERS = 30;
+//    private static final int CARDS_DEALT_MORE_PLAYERS = 20;
 
 
-//    //easy-dev mode
-//    static final int highestCardValue = 2;
-//    static final int completeBuildingPileSize = 2;
-//    static final int numberOfSkipBos = 10;
-//    static final int numberOfSets = 30;
-//    static final int cardsDealtLessPlayers = 2;
-//    static final int cardsDealtMorePlayers = 20;
+    //easy-dev mode
+    static final int HIGHEST_CARD_VALUE = 2;
+    static final int COMPLETE_BUILDING_PILE_SIZE = 2;
+    static final int NUMBER_OF_SKIP_BOS = 10;
+    static final int NUMBER_OF_SETS = 30;
+    static final int CARDS_DEALT_LESS_PLAYERS = 2;
+    static final int CARDS_DEALT_MORE_PLAYERS = 20;
 
 
     //setup constants
 
-    private final List<SkipBoObserver> observers;
-    private final BlockingQueue<PlayerMove> incomingPlayerMoveQueue;
+    private final List<SkipBoObserver> observers = new ArrayList<>();
+
+    public void addObserver(SkipBoObserver skipBoObserver){observers.add(skipBoObserver);}
+
+
+    private final BlockingQueue<PlayerMove> incomingPlayerMoveQueue = new LinkedBlockingQueue<>();
+
+    public void enqueuePlayerMove(PlayerMove playerMove) {
+        incomingPlayerMoveQueue.add(playerMove);
+    }
+
+
     public final UUID gameID;
 
 
@@ -79,25 +90,21 @@ public class SkipBo {
     public int winningScore = WINNING_BONUS;
 
 
-    public SkipBo(List<Player> playerList, List<SkipBoObserver> observers) {
-
+    /**
+     * @requires need to set observers manually afterwards
+     */
+    public SkipBo(List<Player> playerList) {
         //non-game stuff
-        this.observers = observers;
-        this.incomingPlayerMoveQueue = new LinkedBlockingQueue<>();
         this.gameID = UUID.nameUUIDFromBytes((System.currentTimeMillis() + playerList.toString()).getBytes());
-
 
         //game stuff
         this.numOfPlayers = playerList.size();
         this.playerList = playerList;
 
 
-
-
         if (!(numOfPlayers <= MAX_PLAYERS & numOfPlayers >= MIN_PLAYERS)) {
             throw new IllegalStateException(String.format("Number of players is %d instead of [%d, %d]", numOfPlayers, MIN_PLAYERS, MAX_PLAYERS));
         }
-
 
         //setup of fixed values
         this.startingPlayerIndex = ThreadLocalRandom.current().nextInt(numOfPlayers);
@@ -106,19 +113,23 @@ public class SkipBo {
         }else{
             noOfCardsDealt = CARDS_DEALT_MORE_PLAYERS;
         }
+    }
 
-        setUpGame();
-
+    private void notifyObservers(GameEvent gameEvent, Player player) {
+        for (SkipBoObserver observer : observers) {
+            observer.onEvent(this, new GameEventWrapper(gameEvent, player));
+        }
     }
 
     private void notifyObservers(GameEvent gameEvent) {
+        Player currentPlayer = playerList.get(currentPlayerIndex);
         for (SkipBoObserver observer : observers) {
-            observer.onEvent(this, gameEvent);
+            observer.onEvent(this, new GameEventWrapper(gameEvent, currentPlayer));
         }
     }
 
 
-    private void setUpGame() {
+    public void startGame() {
 
         drawPile  = new ArrayList<>();
         stockPiles = new ArrayList<>();
@@ -139,9 +150,7 @@ public class SkipBo {
 
         }
 
-        if (drawPile.size() != INITIAL_CORRECT_DRAW_PILE_SIZE) {
-            throw new IllegalStateException(String.format("Draw pile size is %d instead of %d", drawPile.size(), INITIAL_CORRECT_DRAW_PILE_SIZE));
-        }
+        assert drawPile.size() == INITIAL_CORRECT_DRAW_PILE_SIZE;
 
         Collections.shuffle(drawPile);
 
@@ -152,7 +161,7 @@ public class SkipBo {
             buildingPiles.add(new ArrayList<Integer>());
         }
 
-        //set up player piles
+        //set up targetedPlayer piles
         for (int player = 0; player < numOfPlayers; player++) {
             stockPiles.add(new ArrayList<Integer>());
             playerHands.add(new ArrayList<Integer>());
@@ -171,7 +180,7 @@ public class SkipBo {
             }
 
             if (stockPiles.get(player).size() != noOfCardsDealt) {
-                throw new IllegalStateException(String.format("SkipBo.Common.Player %d's stockpile is size %d instead of %d", player, stockPiles.get(player).size(), noOfCardsDealt));
+                throw new IllegalStateException(String.format("Player %d's stockpile is size %d instead of %d", player, stockPiles.get(player).size(), noOfCardsDealt));
             }
 
             //initialise stockpile top cards
@@ -183,7 +192,7 @@ public class SkipBo {
                 playerHands.get(player).add(drawPile.remove(0));
             }
             if (playerHands.get(player).size() != MAX_DRAW) {
-                throw new IllegalStateException(String.format("SkipBo.Common.Player %d's starting hand is size %d instead of %d", player, playerHands.get(player).size(), MAX_DRAW));
+                throw new IllegalStateException(String.format("Player %d's starting hand is size %d instead of %d", player, playerHands.get(player).size(), MAX_DRAW));
             }
 
 
@@ -194,9 +203,7 @@ public class SkipBo {
             throw new IllegalStateException(String.format("playersVisibleStockPileCards.size() [%d] != numOfPlayers [%d]", playersVisibleStockPileCards.size(), numOfPlayers));
         }
 
-        if (drawPile.size() != INITIAL_CORRECT_DRAW_PILE_SIZE - (noOfCardsDealt + MAX_DRAW)* numOfPlayers) {
-            throw new IllegalStateException(String.format("Draw pile is size %d instead of %d", drawPile.size(), INITIAL_CORRECT_DRAW_PILE_SIZE - (noOfCardsDealt + MAX_DRAW)* numOfPlayers));
-        }
+        assert drawPile.size() == INITIAL_CORRECT_DRAW_PILE_SIZE - (noOfCardsDealt + MAX_DRAW)* numOfPlayers;
 
         currentPlayerIndex = startingPlayerIndex;
 
@@ -205,7 +212,7 @@ public class SkipBo {
 
         mainGame:
         while (true) {
-            //current player takes turn
+            //current targetedPlayer takes turn
 
             //for convenience
             List<List<Integer>> currentPlayerDiscard = discardPiles.get(currentPlayerIndex);
@@ -233,6 +240,16 @@ public class SkipBo {
                     PlayerMove playerMove =  incomingPlayerMoveQueue.take();
                     PlayerMoveType playerMoveType = playerMove.playerMoveType();
                     List<Integer> playerMoveArgList = playerMove.arguments();
+
+                    UUID incomingPlayerID = playerMove.PlayerID();
+                    if (!incomingPlayerID.equals(playerList.get(currentPlayerIndex).playerID)) {
+                        for (Player badPlayer : playerList) {
+                            if (badPlayer.playerID.equals(incomingPlayerID)){
+                                notifyObservers(GameEvent.NOT_YOUR_TURN, badPlayer);
+                                continue currentTurn;
+                            }
+                        }
+                    }
 
 
                     switch (playerMoveType) {
@@ -367,7 +384,7 @@ public class SkipBo {
 
             notifyObservers(GameEvent.TURN_ENDED);
 
-            //next player
+            //next targetedPlayer
             currentPlayerIndex = (currentPlayerIndex + 1) % numOfPlayers;
 
         }

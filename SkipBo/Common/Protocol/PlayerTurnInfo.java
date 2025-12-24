@@ -5,6 +5,7 @@ import SkipBo.Server.Game.SkipBo;
 
 import java.io.Serializable;
 import java.util.List;
+import java.util.UUID;
 
 public class PlayerTurnInfo implements Serializable {
     public final List<Integer> playerHand;
@@ -15,6 +16,7 @@ public class PlayerTurnInfo implements Serializable {
     public final List<Player> playerList;
     public final int startingPlayerIndex;
     public final int currentPlayerIndex;
+    public final UUID gameID;
 
     public PlayerTurnInfo(SkipBo skipBo, Player player) {
         this.currentPlayerIndex = skipBo.currentPlayerIndex;
@@ -24,6 +26,7 @@ public class PlayerTurnInfo implements Serializable {
         this.discardPiles = skipBo.discardPiles;
         this.startingPlayerIndex = skipBo.startingPlayerIndex;
         this.playerList = skipBo.playerList;
+        this.gameID = skipBo.gameID;
     }
 
 

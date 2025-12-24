@@ -1,76 +1,72 @@
 package SkipBo.Client;
 
-import SkipBo.Common.Protocol.ServerPayload;
 import SkipBo.Common.Player;
+import SkipBo.Server.ServerPayload;
 
 import java.io.*;
 import java.net.Socket;
 
-public class ClientHandler implements Runnable{
+public class ClientHandler extends Thread{
 
     public final ObjectInputStream objectIn;
     public final ObjectOutputStream objectOut;
     public final Socket serverConn;
-    public final Player player;
+    public final ClientController clientController;
 
 
-    public ClientHandler(Socket serverConn, Player player) throws IOException {
+    public ClientHandler(Socket serverConn, ClientController clientController) throws IOException {
         this.serverConn = serverConn;
         this.objectIn = new ObjectInputStream(serverConn.getInputStream());
         this.objectOut = new ObjectOutputStream(serverConn.getOutputStream());
-        this.player = player;
+        this.clientController = clientController;
+    }
+
+
+    public ServerPayload sendPlayerAndWaitForGameStart(Player player) {
+        sendObject(player);
+        return getServerPayload();
     }
 
 
     @Override
     public void run() {
-        sendPlayer(player);
+        clientController.initiateHandshake();
         startListeningForServerPayloads();
+        clientController.startTUI();
     }
 
 
     private void startListeningForServerPayloads(){
         new Thread (() -> {
             while (true) {
-                try {
-                    Object incomingObject = objectIn.readObject();
-                    switch (incomingObject) {
-                        case ServerPayload serverPayload -> {
-                            System.out.println(serverPayload);
-                            ClientController.handleServerPayload(serverPayload);
-
-                        }
-                        default -> {
-                            System.out.println("Unrecognised payload");
-                        }
-                    }
-                }
-                catch (IOException e) {
-                    throw new RuntimeException(e);
-                }
-                catch (ClassNotFoundException e) {
-                    throw new RuntimeException(e);
-                }
+                ServerPayload serverPayload = getServerPayload();
+                clientController.handleServerPayload(serverPayload);
             }
         }).start();
 
     }
 
 
-
-    private void sendPlayer(Player player){
+    private ServerPayload getServerPayload(){
         try {
-            objectOut.writeObject(player);
+            Object incomingObject = objectIn.readObject();
+            if (incomingObject instanceof ServerPayload serverPayload) return serverPayload;
+            throw new RuntimeException("Unrecognised payload");
+        }
+        catch (IOException | ClassNotFoundException e) {
+            throw new RuntimeException(e);
+        }
+
+    }
+
+    public void sendObject(Object object) {
+        try {
+            objectOut.reset();
+            objectOut.writeObject(object);
             objectOut.flush();
         }
         catch (IOException e) {
             throw new RuntimeException(e);
         }
     }
-
-
-
-
-
-
 }
