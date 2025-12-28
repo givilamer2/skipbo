@@ -1,7 +1,7 @@
 package SkipBo.Common.ServerToClient;
 
 import SkipBo.Common.Player;
-import SkipBo.Server.ServerModel;
+import SkipBo.Server.SkipBo;
 
 import java.io.Serializable;
 import java.util.List;
@@ -18,15 +18,15 @@ public class PlayerTurnInfo implements Serializable {
     public final int currentPlayerIndex;
     public final UUID gameID;
 
-    public PlayerTurnInfo(ServerModel serverModel, Player player) {
-        this.currentPlayerIndex = serverModel.currentPlayerIndex;
-        this.playerHand = serverModel.playerHands.get(serverModel.playerList.indexOf(player));
-        this.playersVisibleStockPileCards = serverModel.playersVisibleStockPileCards;
-        this.buildingPiles = serverModel.buildingPiles;
-        this.discardPiles = serverModel.discardPiles;
-        this.startingPlayerIndex = serverModel.startingPlayerIndex;
-        this.playerList = serverModel.playerList;
-        this.gameID = serverModel.gameID;
+    public PlayerTurnInfo(SkipBo skipBo, Player player) {
+        this.currentPlayerIndex = skipBo.currentPlayerIndex;
+        this.playerHand = skipBo.playerHands.get(skipBo.playerList.indexOf(player));
+        this.playersVisibleStockPileCards = skipBo.playersVisibleStockPileCards;
+        this.buildingPiles = skipBo.buildingPiles;
+        this.discardPiles = skipBo.discardPiles;
+        this.startingPlayerIndex = skipBo.startingPlayerIndex;
+        this.playerList = skipBo.playerList;
+        this.gameID = skipBo.gameID;
     }
 
 

@@ -9,8 +9,7 @@ public class Server {
     }
 
     public static void startServer(int port) {
-        ServerController serverController = new ServerController();
-        ServerListener serverListener = new ServerListener(serverController, port);
-        serverListener.startListening();
+        ServerLobbyManager serverLobbyManager = new ServerLobbyManager(port);
+        serverLobbyManager.start();
     }
 }

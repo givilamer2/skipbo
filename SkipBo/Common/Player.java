@@ -37,11 +37,7 @@ public class Player implements Serializable {
 
     @Override
     public String toString() {
-        final StringBuilder sb = new StringBuilder("Player{");
-        sb.append("name='").append(name).append('\'');
-        sb.append(", playerID=").append(playerID);
-        sb.append('}');
-        return sb.toString();
+        return name;
     }
 
 

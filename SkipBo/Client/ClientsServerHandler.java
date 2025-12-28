@@ -1,12 +1,14 @@
 package SkipBo.Client;
 
+import SkipBo.Common.Debug;
 import SkipBo.Common.Player;
+import SkipBo.Common.ServerToClient.GameEvent;
 import SkipBo.Common.ServerToClient.ServerPayload;
 
 import java.io.*;
 import java.net.Socket;
 
-public class ClientHandler extends Thread{
+public class ClientsServerHandler {
 
     public final ObjectInputStream objectIn;
     public final ObjectOutputStream objectOut;
@@ -14,7 +16,7 @@ public class ClientHandler extends Thread{
     public final ClientController clientController;
 
 
-    public ClientHandler(Socket serverConn, ClientController clientController) throws IOException {
+    public ClientsServerHandler(Socket serverConn, ClientController clientController) throws IOException {
         this.serverConn = serverConn;
         this.objectIn = new ObjectInputStream(serverConn.getInputStream());
         this.objectOut = new ObjectOutputStream(serverConn.getOutputStream());
@@ -28,35 +30,33 @@ public class ClientHandler extends Thread{
     }
 
 
-    @Override
-    public void run() {
-        clientController.initiateHandshake();
-        startListeningForServerPayloads();
-        clientController.startTUI();
-    }
 
 
-    private void startListeningForServerPayloads(){
-        new Thread (() -> {
-            while (true) {
-                ServerPayload serverPayload = getServerPayload();
-                clientController.handleServerPayload(serverPayload);
-            }
-        }).start();
 
+    public void startListeningForServerPayloads(){
+        while (true) {
+            ServerPayload serverPayload = getServerPayload();
+            if (serverPayload == null) break;
+            clientController.handleServerPayload(serverPayload);
+        }
+        Thread.currentThread().interrupt();
     }
 
 
     private ServerPayload getServerPayload(){
         try {
             Object incomingObject = objectIn.readObject();
+            Debug.print("Received " + incomingObject);
             if (incomingObject instanceof ServerPayload serverPayload) return serverPayload;
             throw new RuntimeException("Unrecognised payload");
         }
-        catch (IOException | ClassNotFoundException e) {
-            throw new RuntimeException(e);
+        catch (IOException e) {
+            clientController.handleNetworkError(GameEvent.SERVER_DISCONNECTED);
         }
-
+        catch (ClassNotFoundException e) {
+            clientController.handleNetworkError(GameEvent.UNEXPECTED_PAYLOAD);
+        }
+        return null;
     }
 
     public void sendObject(Object object) {
@@ -64,9 +64,10 @@ public class ClientHandler extends Thread{
             objectOut.reset();
             objectOut.writeObject(object);
             objectOut.flush();
+            Debug.print("Sent " + object);
         }
         catch (IOException e) {
-            throw new RuntimeException(e);
+            clientController.handleNetworkError(GameEvent.SERVER_DISCONNECTED);
         }
     }
 }

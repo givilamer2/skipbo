@@ -11,7 +11,7 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadLocalRandom;
 
-public class ServerModel {
+public class SkipBo {
 
     // constants based on skip-bo rules
     private static final int INITIAL_CORRECT_DRAW_PILE_SIZE = 162;
@@ -34,12 +34,12 @@ public class ServerModel {
 
 
     //easy-dev mode
-    static final int HIGHEST_CARD_VALUE = 2;
-    static final int COMPLETE_BUILDING_PILE_SIZE = 2;
-    static final int NUMBER_OF_SKIP_BOS = 10;
-    static final int NUMBER_OF_SETS = 30;
-    static final int CARDS_DEALT_LESS_PLAYERS = 2;
-    static final int CARDS_DEALT_MORE_PLAYERS = 20;
+    private static final int HIGHEST_CARD_VALUE = 2;
+    private static final int COMPLETE_BUILDING_PILE_SIZE = 2;
+    private static final int NUMBER_OF_SKIP_BOS = 10;
+    private static final int NUMBER_OF_SETS = 30;
+    private static final int CARDS_DEALT_LESS_PLAYERS = 2;
+    private static final int CARDS_DEALT_MORE_PLAYERS = 20;
 
 
     //setup constants
@@ -93,7 +93,7 @@ public class ServerModel {
     /**
      * @requires need to set observers manually afterwards
      */
-    public ServerModel(List<Player> playerList) {
+    public SkipBo(List<Player> playerList) {
         //non-game stuff
         this.gameID = UUID.nameUUIDFromBytes((System.currentTimeMillis() + playerList.toString()).getBytes());
 
@@ -129,7 +129,7 @@ public class ServerModel {
     }
 
 
-    public void startGame() {
+    public GameEvent startGame() {
 
         drawPile  = new ArrayList<>();
         stockPiles = new ArrayList<>();
@@ -219,6 +219,8 @@ public class ServerModel {
             List<Integer> currentPlayerHand = playerHands.get(currentPlayerIndex);
             List<Integer> currentPlayerStockPile = stockPiles.get(currentPlayerIndex);
 
+            Player currentPlayer = playerList.get(currentPlayerIndex);
+
 
             //refreshes top cards after every turn
             for (int playerIndex = 0; playerIndex < numOfPlayers; playerIndex++) {
@@ -242,7 +244,8 @@ public class ServerModel {
                     List<Integer> playerMoveArgList = playerMove.arguments();
 
                     UUID incomingPlayerID = playerMove.PlayerID();
-                    if (!incomingPlayerID.equals(playerList.get(currentPlayerIndex).playerID)) {
+
+                    if (!incomingPlayerID.equals(currentPlayer.playerID)) {
                         for (Player badPlayer : playerList) {
                             if (badPlayer.playerID.equals(incomingPlayerID)){
                                 notifyObservers(GameEvent.NOT_YOUR_TURN, badPlayer);
@@ -396,6 +399,7 @@ public class ServerModel {
         }
 
         notifyObservers(GameEvent.GAME_OVER);
+        return GameEvent.GAME_OVER;
 
     }
 

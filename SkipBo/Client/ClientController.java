@@ -1,35 +1,41 @@
 package SkipBo.Client;
 
+import SkipBo.Client.Player.PlayerTUI;
+import SkipBo.Client.Player.PlayerView;
+import SkipBo.Common.Player;
 import SkipBo.Common.ServerToClient.GameEvent;
 import SkipBo.Common.ClientToServer.PlayerMove;
 import SkipBo.Common.ClientToServer.ClientPayload;
 import SkipBo.Common.ServerToClient.PlayerTurnInfo;
 import SkipBo.Common.ServerToClient.ServerPayload;
 
-import java.util.UUID;
+import java.io.IOException;
+import java.net.Socket;
+import java.util.ArrayList;
+import java.util.List;
 
 public class ClientController {
 
     private final ClientModel clientModel;
-    private final ClientView clientView;
-    private ClientHandler clientHandler;
-    private final ClientTUI clientTUI;
+    private final PlayerView playerView;
+    private final ClientsServerHandler clientsServerHandler;
+    private final PlayerTUI playerTUI;
 
-    public ClientController(ClientModel clientModel, ClientView clientView, ClientTUI clientTUI) {
-        this.clientModel = clientModel;
-        this.clientView = clientView;
-        this.clientTUI = clientTUI;
+    private final List<Thread> runningThreadList = new ArrayList<>();
+
+    public ClientController(Socket server_conn, boolean skipName) throws IOException {
+        this.playerView = new PlayerView();
+        this.playerTUI = new PlayerTUI(playerView, this, skipName);
+        Player playerYou =  this.playerTUI.getPlayer();
+        this.clientModel = new ClientModel(playerYou);
+        clientModel.addObserver(playerView);
+        this.clientsServerHandler = new ClientsServerHandler(server_conn, this);
     }
-
-
-    public UUID getPlayerID () {return clientModel.playerYou.playerID;}
-
 
 
     public void handleServerPayload(ServerPayload serverPayload) {
         String message = serverPayload.message();
-        if (message != null && !message.isBlank()) clientView.println("\nServer: "+message+"\n");
-
+        if (message != null && !message.isBlank())  playerTUI.handleServerMessage(message);
         GameEvent gameEvent = serverPayload.gameEvent();
         GameEvent.Type eventType = gameEvent.getEventType();
         switch (eventType) {
@@ -38,41 +44,63 @@ public class ClientController {
                 if (playerTurnInfo != null) {
                     clientModel.updateState(playerTurnInfo);
                 }
-                clientView.handleNewState(gameEvent);
+                playerTUI.handleNewState(gameEvent);
             }
             case GameEvent.Type.INVALID_MOVE -> {
-                clientView.handleInvalidMove(gameEvent);
+                playerTUI.handleInvalidMove(gameEvent);
             }
 
             case SERVER_BROADCAST -> {
-                clientView.handleServerNotification(gameEvent);
+                playerTUI.handleServerBroadcast(gameEvent);
             }
-            default -> throw new RuntimeException("Unexpected event");
+
+            case GAME_ENDING_ERROR -> {
+                handleNetworkError(gameEvent);
+            }
+            default -> handleNetworkError(GameEvent.UNEXPECTED_PAYLOAD);
         }
 
     }
 
-    public void sendMoveToServer(PlayerMove playerMove) {
-        ClientPayload clientPayload = new ClientPayload(clientModel.playerTurnInfo.gameID, playerMove,
-                null
-                );
+    public void handlePlayerMove(PlayerMove playerMove) {
+        ClientPayload clientPayload = new ClientPayload(clientModel.playerTurnInfo.gameID, playerMove, null);
 
-        clientHandler.sendObject(clientPayload);
+        System.out.println("Sending " + clientPayload);
+
+        clientsServerHandler.sendObject(clientPayload);
+    }
+
+    public void handleNetworkError(GameEvent networkError){
+        playerTUI.handleNetworkError(networkError);
+        shutDownCLient();
+    }
+
+    private void shutDownCLient() {
+        for (Thread thread : runningThreadList) {
+            thread.interrupt();
+        }
+        System.exit(0);
+    }
+
+
+    public void joinGameAsPlayer() {
+        initiateHandshake();
+
+        Thread inThread = new Thread(clientsServerHandler::startListeningForServerPayloads);
+        inThread.start();
+        runningThreadList.add(inThread);
+
+        Thread outThread = new Thread(playerTUI::startPlayerInputLoop);
+        outThread.start();
+        runningThreadList.add(outThread);
 
     }
 
-    public void initiateHandshake() {
-        ServerPayload serverPayload =  clientHandler.sendPlayerAndWaitForGameStart(clientModel.playerYou);
 
-        if (serverPayload.gameEvent() != GameEvent.GAME_STARTED) throw new RuntimeException("Handshake failed. Server sent " + serverPayload);
-        handleServerPayload(serverPayload);
+    private void initiateHandshake() {
+        ServerPayload gameStart =  clientsServerHandler.sendPlayerAndWaitForGameStart(clientModel.playerYou);
+        if (gameStart.gameEvent() != GameEvent.GAME_STARTED) handleNetworkError(GameEvent.HANDSHAKE_FAILED);
+        handleServerPayload(gameStart);
     }
 
-    public void startTUI(){
-        clientTUI.start();
-    }
-
-    public void setClientHandler(ClientHandler clientHandler) {
-        this.clientHandler = clientHandler;
-    }
 }

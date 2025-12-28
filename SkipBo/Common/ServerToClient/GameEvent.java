@@ -4,6 +4,7 @@ public enum GameEvent {
     //internal server-use only
     TURN_STARTED (Type.INTERNAL_SERVER_ONLY),
     MOVE_MADE (Type.INTERNAL_SERVER_ONLY),
+    CLIENT_TERMINATED_BY_OTHERS (Type.INTERNAL_SERVER_ONLY),
 
     //server -> client codes below
 
@@ -11,6 +12,7 @@ public enum GameEvent {
     OPPONENT_MOVED (Type.GAME_STATE_UPDATED),
     YOU_MOVED (Type.GAME_STATE_UPDATED),
     YOUR_TURN(Type.GAME_STATE_UPDATED),
+
 
     //notification only
     GAME_OVER ,
@@ -26,7 +28,16 @@ public enum GameEvent {
     DISCARD_PILE_IS_EMPTY(Type.INVALID_MOVE),
     INVALID_STARTING_CARD_FOR_BUILDING_PILE(Type.INVALID_MOVE),
     INVALID_CARD_FOR_BUILDING_PILE(Type.INVALID_MOVE),
-    NOT_YOUR_TURN(Type.INVALID_MOVE);
+    NOT_YOUR_TURN(Type.INVALID_MOVE),
+
+    //errors
+    CLIENT_DISCONNECTED(Type.GAME_ENDING_ERROR),
+    SERVER_DISCONNECTED(Type.GAME_ENDING_ERROR),
+    HANDSHAKE_FAILED(Type.GAME_ENDING_ERROR),
+    UNEXPECTED_PAYLOAD(Type.GAME_ENDING_ERROR),
+
+    ;
+
 
     GameEvent(Type type) {
         this.type = type;
@@ -42,6 +53,7 @@ public enum GameEvent {
         GAME_STATE_UPDATED,
         INVALID_MOVE,
         SERVER_BROADCAST,
+        GAME_ENDING_ERROR,
     }
 
     private final Type type;

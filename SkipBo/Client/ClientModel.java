@@ -17,6 +17,22 @@ public class ClientModel {
     public int numOfPlayers;
     public List<String> playerNames = new ArrayList<>();
 
+    private final List<ClientModelObserver> clientModelObservers = new ArrayList<>();
+
+    public void addObserver(ClientModelObserver clientModelObserver) {
+        clientModelObservers.add(clientModelObserver);
+
+    }
+
+    public void updateObservers() {
+        for (ClientModelObserver clientModelObserver : clientModelObservers) {
+            clientModelObserver.onStateChanged(this);
+
+        }
+    }
+
+
+
     public ClientModel(Player playerYou) {
         this.playerYou = playerYou;
         this.playerTurnInfo = null;
@@ -25,7 +41,6 @@ public class ClientModel {
 
     public void updateState(PlayerTurnInfo playerTurnInfo){
         this.playerTurnInfo = playerTurnInfo;
-
         for (int playerIndex = 0; playerIndex < playerTurnInfo.playerList.size(); playerIndex++) {
             Player player = playerTurnInfo.playerList.get(playerIndex);
             if (player.playerID.equals(playerYou.playerID)) yourPlayerIndex = playerIndex;
@@ -33,6 +48,9 @@ public class ClientModel {
 
         }
         numOfPlayers = playerNames.size();
+        updateObservers();
 
     }
+
+
 }
