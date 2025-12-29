@@ -1,7 +1,7 @@
 package SkipBo.Server;
 
 import SkipBo.Common.ClientToServer.ClientPayload;
-import SkipBo.Common.Debug;
+import SkipBo.Common.Utils;
 import SkipBo.Common.Player;
 import SkipBo.Common.ServerToClient.GameEvent;
 import SkipBo.Common.ServerToClient.ServerPayload;
@@ -45,9 +45,9 @@ public class ServersClientHandler {
             ecs.submit(this::serverPayloadOutThread); //doesnt matter
             ecs.submit(this::clientPayloadInThread); // doesnt matter
             GameEvent firstGameEventError = ecs.take().get(); //blocks until the first problematic game event thrown
-            return firstGameEventError;
+            return firstGameEventError; //only returns if this connection is the problem causing one
         }
-        catch (InterruptedException e) {//only called when terminated by boss above
+        catch (InterruptedException e) {//only called when terminated because of others (above or laterally)
             es.shutdownNow();
         }
         catch (ExecutionException e) {
@@ -99,12 +99,12 @@ public class ServersClientHandler {
         objectOut.reset();
         objectOut.writeObject(payload);
         objectOut.flush();
-        Debug.print("Sent: " + payload);
+        Utils.debugPrint("Sent: " + payload);
     }
 
     private Object getIncomingObject() throws IOException, ClassNotFoundException {
         Object object = objectIn.readObject();
-        Debug.print("Received: " + object);
+        Utils.debugPrint("Received: " + object);
         return object;
     }
 

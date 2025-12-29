@@ -19,7 +19,7 @@ public class ServerLobbyManager {
     private final int maxSupportedGames = 20;
     private final ExecutorService gamesES = Executors.newFixedThreadPool(maxSupportedGames);
     private final int port;
-    private final int minStart = 2;
+    private final int minStart = 4;
 
 
     public ServerLobbyManager(int port) {

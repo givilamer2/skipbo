@@ -2,132 +2,121 @@ package SkipBo.Client.Player;
 
 import SkipBo.Client.ClientModel;
 import SkipBo.Client.ClientModelObserver;
+import SkipBo.Common.ANSI;
+import SkipBo.Common.Player;
 import SkipBo.Common.ServerToClient.GameEvent;
 import SkipBo.Common.ClientToServer.PlayerMoveType;
-import SkipBo.Common.Player;
-import SkipBo.Common.ServerToClient.PlayerTurnInfo;
 
 import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.List;
 import java.util.stream.Collectors;
 
 public class PlayerView implements ClientModelObserver {
 
     private static final PrintStream out = System.out;
+    private ClientModel m;
 
-    private Player playerYou;
-    private PlayerTurnInfo playerTurnInfo;
-
-    private List<Integer> yourHand;
-    private List<Integer> playersVisibleStockPileCards;
-    private List<List<Integer>> buildingPiles;
-    private List<List<List<Integer>>> playersDiscardPiles;
-    private List<Player> playerList;
-
-    private int numOfPlayers;
-    private int startingPlayerIndex;
-    private int currentPlayerIndex;
-    private int yourPlayerIndex;
-    private List<String> playerNames;
-
-
-    @Override
-    public void onStateChanged(ClientModel clientModel){
-        playerYou = clientModel.playerYou;
-        yourPlayerIndex = clientModel.yourPlayerIndex;
-        playerTurnInfo = clientModel.playerTurnInfo;
-
-        //extracting info from playerTurnInfo
-        yourHand = playerTurnInfo.playerHand;
-        playersVisibleStockPileCards  = playerTurnInfo.playersVisibleStockPileCards;
-        buildingPiles  = playerTurnInfo.buildingPiles;
-        playersDiscardPiles  = playerTurnInfo.discardPiles;
-        playerList  = playerTurnInfo.playerList;
-        startingPlayerIndex  = playerTurnInfo.startingPlayerIndex;
-        currentPlayerIndex  = playerTurnInfo.currentPlayerIndex;
-        numOfPlayers = playerList.size();
-        playerNames = new ArrayList<>();
-        for (int playerIndex = 0; playerIndex < playerList.size(); playerIndex++) {
-            Player player = playerList.get(playerIndex);
-            if (player.playerID.equals(playerYou.playerID)) yourPlayerIndex = playerIndex;
-            playerNames.add(player.name);
-
-        }
-    }
-
-
-    public void printNewState(GameEvent gameEvent) {
+    public void printNewGameEvent(GameEvent gameEvent) {
         switch (gameEvent) {
             case GAME_STARTED -> {
                 printGameStartAndPlayOrder();
-                printGameState();
+                printGameStateNoMenu();
+                printMenu();
             }
             case OPPONENT_MOVED -> {
-                int opponentIndex = currentPlayerIndex;
-                out.println("Player %s made a move".formatted(playerNames.get(opponentIndex)));
+                int opponentIndex = m.currentPlayerIndex;
+                printServerMessage("Player %s made a move".formatted(m.playerNames.get(opponentIndex)));
                 printBuildingPiles();
                 printPlayerState(opponentIndex);
             }
             case YOU_MOVED -> {
-                out.println("\nYou made a move\n");
-                printGameState();
-                printUserPrompt();
+                printServerMessage("\nYou made a move\n");
+                printGameStateNoMenu();
             }
             case YOUR_TURN -> {
+                printServerMessage("It is your turn, %s!".formatted(m.playerYou.name));
                 printUserPrompt();
             }
+            case OPPONENT_TURN -> {
+                printServerMessage("It is Player %s's turn".formatted(m.playerNames.get(m.currentPlayerIndex)));
+            }
+            case TURN_ENDED -> printServerMessage("Turn has ended for Player %s".formatted(m.playerNames.get(m.currentPlayerIndex)));
 
+            case GAME_OVER -> {
+                Player winningPlayer = m.playerList.get(m.winningPlayerIndex);
+                printServerMessage("GAME OVER\nCongratulations! Player %s has won with a winning score of %d!\n".formatted(winningPlayer.name, m.winningScore));
+            }
+            default -> {
+                GameEvent.Type eventType = gameEvent.getEventType();
+                switch (eventType){
+                    case INVALID_MOVE -> {
+                        printServerMessage("Invalid move: "+ gameEventToText(gameEvent));
+                        printUserPrompt();
+                    }
+                    case GAME_NOTIFICATION -> {
+                        printServerMessage("\nServer: "+ gameEventToText(gameEvent));
+                    }
+                    case GAME_ENDING_ERROR -> {
+                        printNetworkError(gameEvent);
+                    }
+                    default -> throw new RuntimeException("Invalid event type passed");
+
+                }
+            }
         }
-    }
-
-    public void printInvalidMove(GameEvent gameEvent) {
-        out.printf("Invalid move: %s\n", gameEventToText(gameEvent));
-        printUserPrompt();
-    }
 
 
-    public void printServerBroadcast(GameEvent gameEvent) {
-        out.println("\nServer: "+ gameEventToText(gameEvent));
     }
+
+    public void printServerMessage(String formatted) {
+        out.println(ANSI.GREEN+formatted+ANSI.RESET);
+    }
+
+    public void printInputMessage(String formatted) {
+        out.print(ANSI.YELLOW+formatted+ANSI.RESET);
+    }
+
+    public void printErrorMessage(String formatted) {
+        out.println(ANSI.RED+formatted+ANSI.RESET);
+    }
+
+    public void printPlayerInfo(String formatted) {
+        out.println(ANSI.BLUE+formatted+ANSI.RESET);
+    }
+
+
+    @Override
+    public void onStateChanged(ClientModel clientModel){this.m = clientModel;}
 
 
     public void printNetworkError(GameEvent gameEvent) {
-        out.println("\nGame ending event has occurred: " + gameEventToText(gameEvent));
+        printErrorMessage("\nGame ending error has occurred: " + gameEventToText(gameEvent));
     }
 
 
-    public void printMoveMenu() {
-        out.print(PlayerMoveType.getMenu());
+
+
+    public void printMenu() {
+        out.println(PlayerMoveType.getMenu());
     }
 
 
-    public void printGameState(){
+    public void printGameStateNoMenu(){
         printPlayerStatesEndingWithYours();
         printBuildingPiles();
     }
 
     public void printUserPrompt() {
-        out.print("\nEnter move and arguments (e.g. discard 1 2)\n>>>");
+        printInputMessage("\nEnter move and arguments (e.g. discard 1 2)\n>>>");
     }
-
-
-    public void println(String message) {
-        out.println(message);
-    }
-
-    public void print(String s) {
-        out.print(s);
-    }
-
 
 
     private void printPlayerStatesEndingWithYours() {
         out.println("\nPlayers:");
-        for (int i = 0; i < numOfPlayers; i++) {
+        for (int i = 0; i < m.numOfPlayers; i++) {
             //this is so that the for loop will end with you
-            int rotatedPLayerIndex = (i + yourPlayerIndex + 1)% numOfPlayers;
+            int rotatedPLayerIndex = (i + m.yourPlayerIndex + 1)% m.numOfPlayers;
             printPlayerState(rotatedPLayerIndex);
         }
     }
@@ -135,42 +124,42 @@ public class PlayerView implements ClientModelObserver {
     private void printPlayerState(int playerIndex) {
         out.println();
         var youIndicator = "";
-        if (playerIndex == yourPlayerIndex) youIndicator = " (You)";
+        if (playerIndex == m.yourPlayerIndex) youIndicator = " (You)";
 
         var currentPlayerIndicator = "";
-        if (playerIndex == currentPlayerIndex) {
-            if (playerIndex == yourPlayerIndex) currentPlayerIndicator = "Your turn -> ";
+        if (playerIndex == m.currentPlayerIndex) {
+            if (playerIndex == m.yourPlayerIndex) currentPlayerIndicator = "Your turn -> ";
             else currentPlayerIndicator = "Their turn ->";
         }
-        out.println("%sPlayer %s%s:\n".formatted(currentPlayerIndicator, playerNames.get(playerIndex), youIndicator));
+        printPlayerInfo("%sPlayer %s%s:\n".formatted(currentPlayerIndicator, m.playerNames.get(playerIndex), youIndicator));
         //print targetedPlayer discard piles
-        var playerDiscardPile = playersDiscardPiles.get(playerIndex);
+        var playerDiscardPile = m.playersDiscardPiles.get(playerIndex);
         for (int discardPileIndex = 0; discardPileIndex < playerDiscardPile.size(); discardPileIndex++) {
             var discardPile = playerDiscardPile.get(discardPileIndex);
             out.printf("Discard pile %d (Top to bottom):%s \n", discardPileIndex, discardPile);
         }
 
 
-        out.println("\nTop Card: [%d]".formatted(playersVisibleStockPileCards.get(playerIndex)));
+        out.println("\nTop Card: [%d]".formatted(m.playersVisibleStockPileCards.get(playerIndex)));
         //print your hand
-        if (playerIndex == yourPlayerIndex){
-            out.println("Your hand: "+ yourHand);
+        if (playerIndex == m.yourPlayerIndex){
+            out.println("Your hand: "+ m.yourHand);
         }
     }
 
     private void printBuildingPiles() {
         out.println("Building Piles: ");
-        for (int buildingPileIndex = 0; buildingPileIndex < buildingPiles.size(); buildingPileIndex++) {
-            var buildingPile = buildingPiles.get(buildingPileIndex);
+        for (int buildingPileIndex = 0; buildingPileIndex < m.buildingPiles.size(); buildingPileIndex++) {
+            var buildingPile = m.buildingPiles.get(buildingPileIndex);
             out.printf("Building pile %d: %s\n", buildingPileIndex, buildingPile);
         }
     }
 
     private void printGameStartAndPlayOrder() {
-        String gameStartMessage = "Game has started with %d players!\n".formatted(playerList.size());
-        Collections.rotate(new ArrayList<>(playerList), -startingPlayerIndex);
-        gameStartMessage += "Play order: %s\n".formatted(playerList.stream().map(p->p.name).collect(Collectors.joining(" -> ")));
-        out.println(gameStartMessage);
+        String gameStartMessage = "Game has started with %d players!\n".formatted(m.playerList.size());
+        Collections.rotate(new ArrayList<>(m.playerList), -m.startingPlayerIndex);
+        gameStartMessage += "Play order: %s\n".formatted(m.playerList.stream().map(p->p.name).collect(Collectors.joining(" -> ")));
+        printServerMessage(gameStartMessage);
     }
 
     private static String gameEventToText(GameEvent gameEvent) {

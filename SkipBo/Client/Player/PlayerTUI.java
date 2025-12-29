@@ -1,6 +1,7 @@
 package SkipBo.Client.Player;
 
 import SkipBo.Client.ClientController;
+import SkipBo.Client.SkipBoPlayer;
 import SkipBo.Common.ClientToServer.PlayerMove;
 import SkipBo.Common.ClientToServer.PlayerMoveType;
 import SkipBo.Common.Player;
@@ -10,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 
-public class PlayerTUI {
+public class PlayerTUI  implements SkipBoPlayer {
 
     private final PlayerView playerView;
     private final ClientController clientController;
@@ -30,7 +31,7 @@ public class PlayerTUI {
     }
 
 
-    public void startPlayerInputLoop(){
+    public void startPlayer() {
         while (true) {
             PlayerMove playerMove = getSyntaxValidPlayerMove();
             PlayerMoveType playerMoveType = playerMove.playerMoveType();
@@ -38,11 +39,11 @@ public class PlayerTUI {
             if (playerMoveType.isLocalOnly()) {
                 switch (playerMoveType) {
                     case PRINT_MENU -> {
-                        playerView.printMoveMenu();
+                        playerView.printMenu();
                     }
                     case PRINT_GAME -> {
-                        playerView.printGameState();
-                        playerView.printMoveMenu();
+                        playerView.printGameStateNoMenu();
+                        playerView.printMenu();
                     }
                 }
                 playerView.printUserPrompt();
@@ -53,14 +54,20 @@ public class PlayerTUI {
 
     }
 
+    @Override
+    public void handleNewGameEvent(GameEvent gameEvent) {
+        playerView.printNewGameEvent(gameEvent);
+    }
+
+    @Override
     public Player getPlayer() {
         return playerYou;
     }
 
     private Player getPlayerInformation() {
         Scanner sc = new Scanner(System.in);
-        playerView.print("Enter Player name: ");
-        String playerName =  sc.nextLine();
+        playerView.printInputMessage("Enter Player name: ");
+        String playerName = sc.nextLine();
         if (playerName.isBlank()) {
             return new Player();
         }
@@ -68,24 +75,24 @@ public class PlayerTUI {
     }
 
 
-    public PlayerMove getSyntaxValidPlayerMove() {
+    private PlayerMove getSyntaxValidPlayerMove() {
         Scanner scanner = new Scanner(System.in);
         InputValidationLoop:
         while (true) {
 //            clientView.promptUserForMove();
             var input = scanner.nextLine();
             if (input.isBlank()) {
-                playerView.println("Input is blank");
+                playerView.printErrorMessage("Input is blank");
                 continue InputValidationLoop;
             }
-            List<String> input_args =  new ArrayList<>(List.of(input.split(" ")));
+            List<String> input_args = new ArrayList<>(List.of(input.split(" ")));
             String command = input_args.remove(0).toLowerCase();
             PlayerMoveType playerMoveType;
             try {
                 playerMoveType = PlayerMoveType.toMove(command);
             }
             catch (IllegalArgumentException e) {
-                playerView.println("%s is not a valid move".formatted(command));
+                playerView.printErrorMessage("%s is not a valid move".formatted(command));
                 continue InputValidationLoop;
             }
 
@@ -93,7 +100,7 @@ public class PlayerTUI {
             //validate arg size
             int noOfRemainingArgs = input_args.size(); //command has been removed
             if (noOfRemainingArgs != playerMoveType.noOfArgs) {
-                playerView.println("No of args (%d) do not match required ones (%d) for %s".formatted(noOfRemainingArgs, playerMoveType.noOfArgs, playerMoveType));
+                playerView.printErrorMessage("No of args (%d) do not match required ones (%d) for %s".formatted(noOfRemainingArgs, playerMoveType.noOfArgs, playerMoveType));
                 continue InputValidationLoop;
             }
 
@@ -104,7 +111,7 @@ public class PlayerTUI {
                     argsInt.add(argInt);
                 }
                 catch (NumberFormatException e) {
-                    playerView.println("All arguments must be an integer, %s is not.".formatted(inputArg));
+                    playerView.printErrorMessage("All arguments must be an integer, %s is not.".formatted(inputArg));
                     continue InputValidationLoop;
                 }
             }
@@ -115,38 +122,11 @@ public class PlayerTUI {
 
     }
 
-
-
-    public void handleServerMessage(String message) {
-        playerView.println("\nServer: "+message+"\n");
-    }
-
-    public void handleNewState(GameEvent gameEvent) {
-        if (gameEvent.getEventType() != GameEvent.Type.GAME_STATE_UPDATED){
-            throw new RuntimeException("Invalid event type passed");
-        }
-        playerView.printNewState(gameEvent);
-
-    }
-    public void handleInvalidMove(GameEvent gameEvent) {
-        if (gameEvent.getEventType() != GameEvent.Type.INVALID_MOVE){
-            throw new RuntimeException("Invalid event type passed");
-        }
-        playerView.printInvalidMove(gameEvent);
-    }
-
-
-    public void handleServerBroadcast(GameEvent gameEvent) {
-        if (gameEvent.getEventType() != GameEvent.Type.SERVER_BROADCAST){
-            throw new RuntimeException("Invalid event type passed");
-        }
-        playerView.printServerBroadcast(gameEvent);
+    public void handleMessage(String message) {
+        playerView.printServerMessage("\nServer: " + message + "\n");
     }
 
     public void handleNetworkError(GameEvent gameEvent) {
-        if (gameEvent.getEventType() != GameEvent.Type.GAME_ENDING_ERROR){
-            throw new RuntimeException("Invalid event type passed");
-        }
         playerView.printNetworkError(gameEvent);
 
 

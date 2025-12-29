@@ -11,13 +11,13 @@ public enum GameEvent {
     GAME_STARTED (Type.GAME_STATE_UPDATED),
     OPPONENT_MOVED (Type.GAME_STATE_UPDATED),
     YOU_MOVED (Type.GAME_STATE_UPDATED),
-    YOUR_TURN(Type.GAME_STATE_UPDATED),
+    GAME_OVER(Type.GAME_STATE_UPDATED) ,
 
 
-    //notification only
-    GAME_OVER ,
+    //notification purposes only
     TURN_ENDED,
     OPPONENT_TURN,
+    YOUR_TURN,
 
     BUILDING_PILE_COMPLETED,
     REFILLING_HAND,
@@ -44,7 +44,7 @@ public enum GameEvent {
     }
 
     GameEvent() {
-        this(Type.SERVER_BROADCAST);
+        this(Type.GAME_NOTIFICATION);
     }
 
 
@@ -52,7 +52,7 @@ public enum GameEvent {
         INTERNAL_SERVER_ONLY,
         GAME_STATE_UPDATED,
         INVALID_MOVE,
-        SERVER_BROADCAST,
+        GAME_NOTIFICATION,
         GAME_ENDING_ERROR,
     }
 

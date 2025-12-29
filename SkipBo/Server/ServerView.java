@@ -1,17 +1,12 @@
 package SkipBo.Server;
 
+import SkipBo.Common.ANSI;
 import SkipBo.Common.ServerToClient.GameEvent;
 import SkipBo.Common.ServerToClient.GameEventWrapper;
 
 import java.io.PrintStream;
 
 public class ServerView implements ServerModelObserver {
-
-    public static final String RESET  = "\u001B[0m";
-    public static final String RED    = "\u001B[31m";
-    public static final String GREEN  = "\u001B[32m";
-    public static final String YELLOW = "\u001B[33m";
-    public static final String BLUE   = "\u001B[34m";
 
     private static final PrintStream out = System.out;
     private final ServerGameController serverGameController;
@@ -43,10 +38,10 @@ public class ServerView implements ServerModelObserver {
 
 
     private void println(String msg){
-        out.println("%sGame %.8s%s: %s".formatted(GREEN, serverGameController.getGameID(), RESET, msg));
+        out.println("%sGame %.8s%s: %s".formatted(ANSI.GREEN, serverGameController.getGameID(), ANSI.RESET, msg));
     }
 
     public static void printLobbyMessage(String msg) {
-        out.println("%sLobby Manager%s: %s".formatted(RED, RESET, msg));
+        out.println("%sLobby Manager%s: %s".formatted(ANSI.RED, ANSI.RESET, msg));
     }
 }

@@ -18,6 +18,9 @@ public class PlayerTurnInfo implements Serializable {
     public final int currentPlayerIndex;
     public final UUID gameID;
 
+    public final int winningScore;
+    public final int winningPlayerIndex;
+
     public PlayerTurnInfo(SkipBo skipBo, Player player) {
         this.currentPlayerIndex = skipBo.currentPlayerIndex;
         this.playerHand = skipBo.playerHands.get(skipBo.playerList.indexOf(player));
@@ -27,6 +30,8 @@ public class PlayerTurnInfo implements Serializable {
         this.startingPlayerIndex = skipBo.startingPlayerIndex;
         this.playerList = skipBo.playerList;
         this.gameID = skipBo.gameID;
+        this.winningScore = skipBo.winningScore;
+        this.winningPlayerIndex = skipBo.winningPlayerIndex;
     }
 
 

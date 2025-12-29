@@ -11,11 +11,27 @@ public class ClientModel {
     //set on client bootup
     public final Player playerYou;
 
+
+    public List<Player> playerList;
+
+    public List<Integer> yourHand;
+    public List<Integer> playersVisibleStockPileCards;
+    public List<List<Integer>> buildingPiles;
+    public List<List<List<Integer>>> playersDiscardPiles;
+
+
+    public int currentPlayerIndex;
+    public int startingPlayerIndex;
+
+
     //mutates based on server payloads
     public PlayerTurnInfo playerTurnInfo;
     public int yourPlayerIndex;
     public int numOfPlayers;
-    public List<String> playerNames = new ArrayList<>();
+    public List<String> playerNames;
+
+    public int winningScore;
+    public int winningPlayerIndex;
 
     private final List<ClientModelObserver> clientModelObservers = new ArrayList<>();
 
@@ -30,17 +46,15 @@ public class ClientModel {
 
         }
     }
-
-
-
     public ClientModel(Player playerYou) {
         this.playerYou = playerYou;
-        this.playerTurnInfo = null;
-        this.yourPlayerIndex = -1;
     }
 
+
+
     public void updateState(PlayerTurnInfo playerTurnInfo){
-        this.playerTurnInfo = playerTurnInfo;
+        //unwraps playerTurnInfo and force updates everything
+        playerNames = new ArrayList<>();
         for (int playerIndex = 0; playerIndex < playerTurnInfo.playerList.size(); playerIndex++) {
             Player player = playerTurnInfo.playerList.get(playerIndex);
             if (player.playerID.equals(playerYou.playerID)) yourPlayerIndex = playerIndex;
@@ -48,6 +62,18 @@ public class ClientModel {
 
         }
         numOfPlayers = playerNames.size();
+        yourHand = playerTurnInfo.playerHand;
+        playersVisibleStockPileCards  = playerTurnInfo.playersVisibleStockPileCards;
+        buildingPiles  = playerTurnInfo.buildingPiles;
+        playersDiscardPiles  = playerTurnInfo.discardPiles;
+        playerList  = playerTurnInfo.playerList;
+        currentPlayerIndex  = playerTurnInfo.currentPlayerIndex;
+        startingPlayerIndex = playerTurnInfo.startingPlayerIndex;
+
+        winningScore = playerTurnInfo.winningScore;
+        winningPlayerIndex = playerTurnInfo.winningPlayerIndex;
+
+
         updateObservers();
 
     }

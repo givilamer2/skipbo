@@ -5,11 +5,13 @@ import SkipBo.Common.Player;
 import SkipBo.Common.ClientToServer.PlayerMove;
 import SkipBo.Common.ClientToServer.PlayerMoveType;
 import SkipBo.Common.ServerToClient.GameEventWrapper;
+import SkipBo.Common.Utils;
 
 import java.util.*;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadLocalRandom;
+
 
 public class SkipBo {
 
@@ -24,22 +26,22 @@ public class SkipBo {
     private static final int SKIP_BO_VALUE = 0;
     private static final int LOWEST_CARD_VALUE = 1;
 
-////    normal game
-//    private static final int HIGHEST_CARD_VALUE = 12;
-//    private static final int COMPLETE_BUILDING_PILE_SIZE = HIGHEST_CARD_VALUE - LOWEST_CARD_VALUE +1;
-//    private static final int NUMBER_OF_SKIP_BOS = 18;
-//    private static final int NUMBER_OF_SETS = 12;
-//    private static final int CARDS_DEALT_LESS_PLAYERS = 30;
-//    private static final int CARDS_DEALT_MORE_PLAYERS = 20;
-
-
-    //easy-dev mode
-    private static final int HIGHEST_CARD_VALUE = 2;
-    private static final int COMPLETE_BUILDING_PILE_SIZE = 2;
-    private static final int NUMBER_OF_SKIP_BOS = 10;
-    private static final int NUMBER_OF_SETS = 30;
-    private static final int CARDS_DEALT_LESS_PLAYERS = 2;
+//    normal game
+    private static final int HIGHEST_CARD_VALUE = 12;
+    private static final int COMPLETE_BUILDING_PILE_SIZE = HIGHEST_CARD_VALUE - LOWEST_CARD_VALUE +1;
+    private static final int NUMBER_OF_SKIP_BOS = 18;
+    private static final int NUMBER_OF_SETS = 12;
+    private static final int CARDS_DEALT_LESS_PLAYERS = 30;
     private static final int CARDS_DEALT_MORE_PLAYERS = 20;
+
+
+//    //easy-dev mode
+//    private static final int HIGHEST_CARD_VALUE = 2;
+//    private static final int COMPLETE_BUILDING_PILE_SIZE = 2;
+//    private static final int NUMBER_OF_SKIP_BOS = 10;
+//    private static final int NUMBER_OF_SETS = 30;
+//    private static final int CARDS_DEALT_LESS_PLAYERS = 2;
+//    private static final int CARDS_DEALT_MORE_PLAYERS = 20;
 
 
     //setup constants
@@ -95,7 +97,7 @@ public class SkipBo {
      */
     public SkipBo(List<Player> playerList) {
         //non-game stuff
-        this.gameID = UUID.nameUUIDFromBytes((System.currentTimeMillis() + playerList.toString()).getBytes());
+        this.gameID = Utils.generateUUID(playerList.toString());
 
         //game stuff
         this.numOfPlayers = playerList.size();
@@ -230,13 +232,13 @@ public class SkipBo {
             refillHand(currentPlayerHand, drawPile);
 
 
-            notifyObservers(GameEvent.TURN_STARTED);
+
 
 
             currentTurn:
             while (true) {
 
-
+                notifyObservers(GameEvent.TURN_STARTED);
                 //execute move
                 try  {
                     PlayerMove playerMove =  incomingPlayerMoveQueue.take();

@@ -7,6 +7,7 @@ import java.util.concurrent.ThreadLocalRandom;
 public class Player implements Serializable {
     public final String name;
     public final UUID playerID;
+    public final boolean isComputer;
 
 
     private static String generateRandomName() {
@@ -31,9 +32,17 @@ public class Player implements Serializable {
 
     public Player(String name) {
         this.name = name;
-        this.playerID = UUID.nameUUIDFromBytes((System.currentTimeMillis() + name).getBytes());
+        this.playerID = Utils.generateUUID(name);
+        this.isComputer = false;
     }
 
+
+
+    public Player(boolean isComputer) {
+        this.name = generateRandomName() + "_AI";
+        this.isComputer = isComputer;
+        this.playerID = Utils.generateUUID(name);
+    }
 
     @Override
     public String toString() {

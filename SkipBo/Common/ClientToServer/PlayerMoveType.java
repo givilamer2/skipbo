@@ -36,7 +36,7 @@ public enum PlayerMoveType {
     }
     
     public static String getMenu() {
-        StringBuilder stringBuilder = new StringBuilder("Available Moves:\n");
+        StringBuilder stringBuilder = new StringBuilder("\nAvailable Moves:\n");
         for (PlayerMoveType playerMoveType : PlayerMoveType.values()) {
             stringBuilder.append("-> %s %s\n".formatted(playerMoveType.commandText, playerMoveType.explanation));
         }

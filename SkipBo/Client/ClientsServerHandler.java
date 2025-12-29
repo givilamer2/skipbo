@@ -1,6 +1,6 @@
 package SkipBo.Client;
 
-import SkipBo.Common.Debug;
+import SkipBo.Common.Utils;
 import SkipBo.Common.Player;
 import SkipBo.Common.ServerToClient.GameEvent;
 import SkipBo.Common.ServerToClient.ServerPayload;
@@ -46,15 +46,15 @@ public class ClientsServerHandler {
     private ServerPayload getServerPayload(){
         try {
             Object incomingObject = objectIn.readObject();
-            Debug.print("Received " + incomingObject);
+            Utils.debugPrint("Received " + incomingObject);
             if (incomingObject instanceof ServerPayload serverPayload) return serverPayload;
             throw new RuntimeException("Unrecognised payload");
         }
         catch (IOException e) {
-            clientController.handleNetworkError(GameEvent.SERVER_DISCONNECTED);
+            clientController.handleGameEndingError(GameEvent.SERVER_DISCONNECTED);
         }
         catch (ClassNotFoundException e) {
-            clientController.handleNetworkError(GameEvent.UNEXPECTED_PAYLOAD);
+            clientController.handleGameEndingError(GameEvent.UNEXPECTED_PAYLOAD);
         }
         return null;
     }
@@ -64,10 +64,10 @@ public class ClientsServerHandler {
             objectOut.reset();
             objectOut.writeObject(object);
             objectOut.flush();
-            Debug.print("Sent " + object);
+            Utils.debugPrint("Sent " + object);
         }
         catch (IOException e) {
-            clientController.handleNetworkError(GameEvent.SERVER_DISCONNECTED);
+            clientController.handleGameEndingError(GameEvent.SERVER_DISCONNECTED);
         }
     }
 }

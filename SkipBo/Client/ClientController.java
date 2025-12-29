@@ -6,8 +6,8 @@ import SkipBo.Common.Player;
 import SkipBo.Common.ServerToClient.GameEvent;
 import SkipBo.Common.ClientToServer.PlayerMove;
 import SkipBo.Common.ClientToServer.ClientPayload;
-import SkipBo.Common.ServerToClient.PlayerTurnInfo;
 import SkipBo.Common.ServerToClient.ServerPayload;
+import SkipBo.Common.Utils;
 
 import java.io.IOException;
 import java.net.Socket;
@@ -19,7 +19,7 @@ public class ClientController {
     private final ClientModel clientModel;
     private final PlayerView playerView;
     private final ClientsServerHandler clientsServerHandler;
-    private final PlayerTUI playerTUI;
+    private final SkipBoPlayer playerTUI;
 
     private final List<Thread> runningThreadList = new ArrayList<>();
 
@@ -34,48 +34,32 @@ public class ClientController {
 
 
     public void handleServerPayload(ServerPayload serverPayload) {
-        String message = serverPayload.message();
-        if (message != null && !message.isBlank())  playerTUI.handleServerMessage(message);
         GameEvent gameEvent = serverPayload.gameEvent();
-        GameEvent.Type eventType = gameEvent.getEventType();
-        switch (eventType) {
-            case GameEvent.Type.GAME_STATE_UPDATED -> {
-                PlayerTurnInfo playerTurnInfo = serverPayload.playerTurnInfo();
-                if (playerTurnInfo != null) {
-                    clientModel.updateState(playerTurnInfo);
-                }
-                playerTUI.handleNewState(gameEvent);
-            }
-            case GameEvent.Type.INVALID_MOVE -> {
-                playerTUI.handleInvalidMove(gameEvent);
-            }
+        if (gameEvent.getEventType() == GameEvent.Type.GAME_ENDING_ERROR)handleGameEndingError(gameEvent);
 
-            case SERVER_BROADCAST -> {
-                playerTUI.handleServerBroadcast(gameEvent);
-            }
-
-            case GAME_ENDING_ERROR -> {
-                handleNetworkError(gameEvent);
-            }
-            default -> handleNetworkError(GameEvent.UNEXPECTED_PAYLOAD);
+        String message = serverPayload.message();
+        if (message != null && !message.isBlank())  playerTUI.handleMessage(message);
+        if (gameEvent.getEventType() == GameEvent.Type.GAME_STATE_UPDATED && serverPayload.playerTurnInfo() != null) {
+            clientModel.updateState(serverPayload.playerTurnInfo());
         }
+        playerTUI.handleNewGameEvent(gameEvent);
 
     }
 
     public void handlePlayerMove(PlayerMove playerMove) {
         ClientPayload clientPayload = new ClientPayload(clientModel.playerTurnInfo.gameID, playerMove, null);
 
-        System.out.println("Sending " + clientPayload);
+        Utils.debugPrint("Sending " + clientPayload);
 
         clientsServerHandler.sendObject(clientPayload);
     }
 
-    public void handleNetworkError(GameEvent networkError){
+    public void handleGameEndingError(GameEvent networkError){
         playerTUI.handleNetworkError(networkError);
-        shutDownCLient();
+        shutDownClient();
     }
 
-    private void shutDownCLient() {
+    private void shutDownClient() {
         for (Thread thread : runningThreadList) {
             thread.interrupt();
         }
@@ -90,7 +74,7 @@ public class ClientController {
         inThread.start();
         runningThreadList.add(inThread);
 
-        Thread outThread = new Thread(playerTUI::startPlayerInputLoop);
+        Thread outThread = new Thread(playerTUI::startPlayer);
         outThread.start();
         runningThreadList.add(outThread);
 
@@ -99,7 +83,7 @@ public class ClientController {
 
     private void initiateHandshake() {
         ServerPayload gameStart =  clientsServerHandler.sendPlayerAndWaitForGameStart(clientModel.playerYou);
-        if (gameStart.gameEvent() != GameEvent.GAME_STARTED) handleNetworkError(GameEvent.HANDSHAKE_FAILED);
+        if (gameStart.gameEvent() != GameEvent.GAME_STARTED) handleGameEndingError(GameEvent.HANDSHAKE_FAILED);
         handleServerPayload(gameStart);
     }
 
