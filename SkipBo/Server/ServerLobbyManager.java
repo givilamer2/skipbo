@@ -16,10 +16,11 @@ public class ServerLobbyManager {
 
     public static final Map<UUID, ServerGameController> gameControllers = new ConcurrentHashMap<>();
 
-    private final int maxSupportedGames = 20;
+    private final int maxSupportedGames = 100;
     private final ExecutorService gamesES = Executors.newFixedThreadPool(maxSupportedGames);
+//    private final ExecutorService gamesES = Executors.newCachedThreadPool();
     private final int port;
-    private final int minStart = 4;
+    private final int minStart = 6;
 
 
     public ServerLobbyManager(int port) {
@@ -37,7 +38,7 @@ public class ServerLobbyManager {
                     Socket client_conn = ss.accept();
                     InetAddress clientIPAddress = client_conn.getInetAddress();
 
-                    ServerView.printLobbyMessage("Connecting to client from: "+ clientIPAddress);
+//                    ServerView.printLobbyMessage("Connecting to client from: "+ clientIPAddress);
 
                     ServersClientHandler waitingClient = null;
                     try {
@@ -49,14 +50,14 @@ public class ServerLobbyManager {
                     }
 
 
-                    ServerView.printLobbyMessage("%s: %s joined".formatted(clientIPAddress, waitingClient.getPlayer().name));
+                    ServerView.printLobbyMessage("%s: %s joined the lobby".formatted(clientIPAddress, waitingClient.getPlayer().name));
                     waitingClientList.add(waitingClient);
 
                 }
                 ServerGameController newGame = new ServerGameController(waitingClientList);
                 gameControllers.put(newGame.getGameID(), newGame);
                 gamesES.submit(newGame::start);
-                ServerView.printLobbyMessage("New Game started, back to listening...");
+//                ServerView.printLobbyMessage("New Game started, back to listening...");
 
             }
 

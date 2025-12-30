@@ -1,39 +1,60 @@
 package SkipBo.Client.Player;
 
 import SkipBo.Client.ClientController;
+import SkipBo.Client.ClientModel;
+import SkipBo.Client.ClientModelObserver;
 import SkipBo.Client.SkipBoPlayer;
 import SkipBo.Common.ClientToServer.PlayerMove;
-import SkipBo.Common.ClientToServer.PlayerMoveType;
+import SkipBo.Common.PlayerMoveType;
 import SkipBo.Common.Player;
-import SkipBo.Common.ServerToClient.GameEvent;
+import SkipBo.Common.GameEvent;
 
+import java.io.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 
-public class PlayerTUI  implements SkipBoPlayer {
+public class PlayerTUI  implements SkipBoPlayer, ClientModelObserver {
 
-    private final PlayerView playerView;
+    private final PlayerView playerView = new PlayerView();
     private final ClientController clientController;
     private final Player playerYou;
+    private final BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(System.in));
 
-    public PlayerTUI(PlayerView playerView, ClientController clientController, boolean skipName) {
-        this.playerView = playerView;
+    public PlayerTUI(ClientController clientController, boolean skipName) {
         this.clientController = clientController;
-
         if (skipName) {
             this.playerYou = new Player();
         }
         else {
             this.playerYou = getPlayerInformation();
         }
-
     }
 
+    @Override
+    public void onStateChanged(ClientModel clientModel) {
+        playerView.onStateChanged(clientModel);
+    }
 
     public void startPlayer() {
+        startTUI();
+    }
+
+    private void startTUI() {
         while (true) {
-            PlayerMove playerMove = getSyntaxValidPlayerMove();
+            PlayerMove playerMove = null;
+            try {
+                playerMove = getSyntaxValidPlayerMove(bufferedReader);
+            }
+            catch (InvalidSyntaxException e) {
+                playerView.printErrorMessage(e.getMessage());
+                playerView.printUserPrompt();
+                continue;
+            }
+            catch (IOException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
             PlayerMoveType playerMoveType = playerMove.playerMoveType();
 
             if (playerMoveType.isLocalOnly()) {
@@ -43,15 +64,13 @@ public class PlayerTUI  implements SkipBoPlayer {
                     }
                     case PRINT_GAME -> {
                         playerView.printGameStateNoMenu();
-                        playerView.printMenu();
                     }
                 }
                 playerView.printUserPrompt();
                 continue;
             }
-            clientController.handlePlayerMove(playerMove);
+            clientController.sendPlayerMove(playerMove);
         }
-
     }
 
     @Override
@@ -75,60 +94,68 @@ public class PlayerTUI  implements SkipBoPlayer {
     }
 
 
-    private PlayerMove getSyntaxValidPlayerMove() {
-        Scanner scanner = new Scanner(System.in);
-        InputValidationLoop:
-        while (true) {
-//            clientView.promptUserForMove();
-            var input = scanner.nextLine();
-            if (input.isBlank()) {
-                playerView.printErrorMessage("Input is blank");
-                continue InputValidationLoop;
-            }
-            List<String> input_args = new ArrayList<>(List.of(input.split(" ")));
-            String command = input_args.remove(0).toLowerCase();
-            PlayerMoveType playerMoveType;
-            try {
-                playerMoveType = PlayerMoveType.toMove(command);
-            }
-            catch (IllegalArgumentException e) {
-                playerView.printErrorMessage("%s is not a valid move".formatted(command));
-                continue InputValidationLoop;
-            }
-
-
-            //validate arg size
-            int noOfRemainingArgs = input_args.size(); //command has been removed
-            if (noOfRemainingArgs != playerMoveType.noOfArgs) {
-                playerView.printErrorMessage("No of args (%d) do not match required ones (%d) for %s".formatted(noOfRemainingArgs, playerMoveType.noOfArgs, playerMoveType));
-                continue InputValidationLoop;
-            }
-
-            List<Integer> argsInt = new ArrayList<>();
-            for (String inputArg : input_args) {
-                try {
-                    Integer argInt = Integer.valueOf(inputArg);
-                    argsInt.add(argInt);
-                }
-                catch (NumberFormatException e) {
-                    playerView.printErrorMessage("All arguments must be an integer, %s is not.".formatted(inputArg));
-                    continue InputValidationLoop;
-                }
-            }
-
-            return new PlayerMove(playerYou.playerID, playerMoveType, argsInt);
-
+    private PlayerMove getSyntaxValidPlayerMove(BufferedReader reader) throws InvalidSyntaxException, IOException {
+        var input = reader.readLine();
+        if (input.isBlank()) {
+            throw new InvalidSyntaxException(SyntaxValidationError.BLANK_INPUT);
         }
+        List<String> input_args = new ArrayList<>(List.of(input.split(" ")));
+        String command = input_args.remove(0).toLowerCase();
+        PlayerMoveType playerMoveType;
+        try {
+            playerMoveType = PlayerMoveType.toMove(command);
+        }
+        catch (IllegalArgumentException e) {
+            throw new InvalidSyntaxException(SyntaxValidationError.INVALID_COMMAND);
+        }
+
+
+        //validate arg size
+
+
+        if (playerMoveType.noOfArgs >= 0) {
+            int noOfRemainingArgs = input_args.size(); //command has been popped
+            if (noOfRemainingArgs != playerMoveType.noOfArgs) {
+                throw new InvalidSyntaxException(SyntaxValidationError.INVALID_ARGS_SIZE);
+            }
+        }
+
+        List argsList = new ArrayList<>();
+        //validate arg type
+        for (String inputArg : input_args) {
+            try {
+                if (playerMoveType.argumentType == String.class) {
+                    argsList.add(inputArg);
+                }
+                else if (playerMoveType.argumentType == Integer.class) {
+                    Integer argInt = Integer.valueOf(inputArg);
+                    argsList.add(argInt);
+                }
+                else {
+                    throw new RuntimeException("Forgot to add a class check branch");
+                }
+            }
+            catch (NumberFormatException e) {
+                throw new InvalidSyntaxException(SyntaxValidationError.INVALID_ARGS_TYPE);
+            }
+        }
+
+        return new PlayerMove(playerYou.playerID, playerMoveType, argsList);
+
+
+
+
 
     }
 
-    public void handleMessage(String message) {
+    public void handleServerMessage(String message) {
         playerView.printServerMessage("\nServer: " + message + "\n");
     }
 
-    public void handleNetworkError(GameEvent gameEvent) {
+    public void shutDown(GameEvent gameEvent) {
         playerView.printNetworkError(gameEvent);
-
-
+        System.exit(0);
     }
+
+
 }

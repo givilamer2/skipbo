@@ -1,5 +1,7 @@
 package SkipBo.Client;
 
+import SkipBo.Common.Utils;
+
 import java.io.IOException;
 import java.io.PrintStream;
 import java.net.Socket;
@@ -16,7 +18,7 @@ public class ClientListener {
         Socket server_conn;
         while (true) {
             try {
-                out.println("Connecting to %s:%d...".formatted(serverAddress, port));
+                Utils.debugPrint("Connecting to %s:%d...".formatted(serverAddress, port));
                 server_conn = new Socket(serverAddress, port);
                 break;
             }
@@ -30,7 +32,7 @@ public class ClientListener {
                 }
             }
         }
-        out.println("Connected to server: " + server_conn);
+        Utils.debugPrint("Connected to server: " + server_conn);
         return server_conn;
     }
 

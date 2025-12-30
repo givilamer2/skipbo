@@ -2,7 +2,7 @@ package SkipBo.Client;
 
 import SkipBo.Common.Utils;
 import SkipBo.Common.Player;
-import SkipBo.Common.ServerToClient.GameEvent;
+import SkipBo.Common.GameEvent;
 import SkipBo.Common.ServerToClient.ServerPayload;
 
 import java.io.*;

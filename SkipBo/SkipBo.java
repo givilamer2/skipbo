@@ -26,7 +26,7 @@ public class SkipBo {
                     address = args[1];
                     port = Integer.parseInt(args[2]);
                 }
-                Client.startClient(address, port);
+                Client.startHumanClient(address, port);
             }
 
 

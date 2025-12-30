@@ -5,6 +5,7 @@ import SkipBo.Common.ServerToClient.PlayerTurnInfo;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 public class ClientModel {
 
@@ -32,6 +33,8 @@ public class ClientModel {
 
     public int winningScore;
     public int winningPlayerIndex;
+
+    public UUID gameID;
 
     private final List<ClientModelObserver> clientModelObservers = new ArrayList<>();
 
@@ -63,7 +66,10 @@ public class ClientModel {
         }
         numOfPlayers = playerNames.size();
         yourHand = playerTurnInfo.playerHand;
+
+
         playersVisibleStockPileCards  = playerTurnInfo.playersVisibleStockPileCards;
+
         buildingPiles  = playerTurnInfo.buildingPiles;
         playersDiscardPiles  = playerTurnInfo.discardPiles;
         playerList  = playerTurnInfo.playerList;
@@ -72,7 +78,7 @@ public class ClientModel {
 
         winningScore = playerTurnInfo.winningScore;
         winningPlayerIndex = playerTurnInfo.winningPlayerIndex;
-
+        gameID = playerTurnInfo.gameID;
 
         updateObservers();
 

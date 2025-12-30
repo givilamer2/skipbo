@@ -3,7 +3,7 @@ package SkipBo.Server;
 import SkipBo.Common.Utils;
 import SkipBo.Common.Player;
 import SkipBo.Common.ClientToServer.ClientPayload;
-import SkipBo.Common.ServerToClient.GameEvent;
+import SkipBo.Common.GameEvent;
 import SkipBo.Common.ServerToClient.PlayerTurnInfo;
 import SkipBo.Common.ServerToClient.GameEventWrapper;
 import SkipBo.Common.ServerToClient.ServerPayload;
@@ -50,25 +50,32 @@ public class ServerGameController extends Thread implements ServerModelObserver 
 
     private void startGame(){
         gameECS.submit(skipBo::startGame);
-        try {
-            GameEvent firstGameEndingEvent = gameECS.take().get();
-            if (firstGameEndingEvent.getEventType() == GameEvent.Type.GAME_ENDING_ERROR) {
-                sendPayloadToAll(new ServerPayload(firstGameEndingEvent, null, null));
+        while (true) {
+            try {
+                GameEvent firstGameEndingEvent = gameECS.take().get();
+                if (firstGameEndingEvent.getEventType() == GameEvent.Type.GAME_ENDING_ERROR) {
+                    sendPayloadToAll(new ServerPayload(firstGameEndingEvent, null, null));
+                    gameES.shutdownNow();
+
+                }
+                else if (firstGameEndingEvent == GameEvent.GAME_OVER){
+                    continue;
+//                    gameES.shutdownNow(); // todo maybe add an optional new game
+                }
+                else {
+                    throw new RuntimeException("Unexpected event passed internally: " + firstGameEndingEvent);
+                }
+                serverView.printGameEndingEvent(firstGameEndingEvent);
+                break;
+            }
+            catch (InterruptedException e) {
                 gameES.shutdownNow();
             }
-            else if (firstGameEndingEvent == GameEvent.GAME_OVER){
-                gameES.shutdownNow(); // todo maybe add an optional new game
+            catch (ExecutionException e) {
+                sendPayloadToAll(new ServerPayload(GameEvent.SERVER_INTERNAL_ERROR, e.getMessage(), null));
+                gameES.shutdownNow();
+                throw new RuntimeException(e);
             }
-            else {
-                throw new RuntimeException("Unexpected event passed internally: " + firstGameEndingEvent);
-            }
-            serverView.printGameEndingEvent(firstGameEndingEvent);
-        }
-        catch (InterruptedException e) {
-            gameES.shutdownNow();
-        }
-        catch (ExecutionException e) {
-            throw new RuntimeException(e);
         }
     }
 
@@ -106,8 +113,11 @@ public class ServerGameController extends Thread implements ServerModelObserver 
                 }
             }
             case GameEvent.GAME_OVER -> {
-                serverPayload = new ServerPayload(GameEvent.GAME_OVER, null, null);
-                sendPayloadToAll(serverPayload);
+                for (Player player : skipBo.playerList) {
+                    PlayerTurnInfo playerInfo = new PlayerTurnInfo(skipBo, player);
+                    serverPayload = new ServerPayload(GameEvent.GAME_OVER, null, playerInfo);
+                    sendPayloadToOne(player, serverPayload);
+                }
             }
 
             case GameEvent.TURN_ENDED -> {
@@ -124,8 +134,6 @@ public class ServerGameController extends Thread implements ServerModelObserver 
                     }
                 }
             }
-
-
             case GameEvent.MOVE_MADE -> {
                 PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipBo, currentPlayer);
                 serverPayload = new ServerPayload(GameEvent.YOU_MOVED, null, playerTurnInfo);

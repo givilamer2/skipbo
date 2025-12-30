@@ -1,14 +1,14 @@
 package SkipBo.Client;
 
 import SkipBo.Common.Player;
-import SkipBo.Common.ServerToClient.GameEvent;
+import SkipBo.Common.GameEvent;
 
 public interface SkipBoPlayer {
     Player getPlayer();
 
-    void handleMessage(String message); //for chat
+    void handleServerMessage(String message); //for chat
 
-    void handleNetworkError(GameEvent networkError); //for displayPurposes
+    void shutDown(GameEvent networkError); //for displayPurposes
 
     void startPlayer();
 

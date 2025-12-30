@@ -1,6 +1,7 @@
 package SkipBo.Common.ServerToClient;
 
 import SkipBo.Common.Player;
+import SkipBo.Common.Utils;
 import SkipBo.Server.SkipBo;
 
 import java.io.Serializable;
@@ -12,8 +13,8 @@ public class PlayerTurnInfo implements Serializable {
     public final List<Integer> playersVisibleStockPileCards;
     public final List<List<Integer>> buildingPiles;
     public final List<List<List<Integer>>> discardPiles;
-
     public final List<Player> playerList;
+
     public final int startingPlayerIndex;
     public final int currentPlayerIndex;
     public final UUID gameID;
@@ -23,15 +24,30 @@ public class PlayerTurnInfo implements Serializable {
 
     public PlayerTurnInfo(SkipBo skipBo, Player player) {
         this.currentPlayerIndex = skipBo.currentPlayerIndex;
-        this.playerHand = skipBo.playerHands.get(skipBo.playerList.indexOf(player));
-        this.playersVisibleStockPileCards = skipBo.playersVisibleStockPileCards;
-        this.buildingPiles = skipBo.buildingPiles;
-        this.discardPiles = skipBo.discardPiles;
         this.startingPlayerIndex = skipBo.startingPlayerIndex;
-        this.playerList = skipBo.playerList;
         this.gameID = skipBo.gameID;
         this.winningScore = skipBo.winningScore;
         this.winningPlayerIndex = skipBo.winningPlayerIndex;
+
+        this.playerHand = List.copyOf(skipBo.playerHands.get(skipBo.playerList.indexOf(player)));
+        this.playersVisibleStockPileCards = List.copyOf(skipBo.playersVisibleStockPileCards);
+        this.playerList = List.copyOf(skipBo.playerList);
+        this.buildingPiles = List.copyOf(skipBo.buildingPiles);
+        this.discardPiles = List.copyOf(skipBo.discardPiles);
+    }
+
+    public PlayerTurnInfo(PlayerTurnInfo playerTurnInfo) {
+        this.currentPlayerIndex = playerTurnInfo.currentPlayerIndex;
+        this.startingPlayerIndex = playerTurnInfo.startingPlayerIndex;
+        this.gameID = playerTurnInfo.gameID;
+        this.winningScore = playerTurnInfo.winningScore;
+        this.winningPlayerIndex = playerTurnInfo.winningPlayerIndex;
+
+        this.playerHand = List.copyOf(playerTurnInfo.playerHand);
+        this.playersVisibleStockPileCards = List.copyOf(playerTurnInfo.playersVisibleStockPileCards);
+        this.playerList = List.copyOf(playerTurnInfo.playerList);
+        this.buildingPiles = (List<List<Integer>>) Utils.deepCopy(playerTurnInfo.buildingPiles);
+        this.discardPiles = (List<List<List<Integer>>>) Utils.deepCopy(playerTurnInfo.discardPiles);
     }
 
 

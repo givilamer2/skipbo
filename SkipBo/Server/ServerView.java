@@ -1,7 +1,7 @@
 package SkipBo.Server;
 
 import SkipBo.Common.ANSI;
-import SkipBo.Common.ServerToClient.GameEvent;
+import SkipBo.Common.GameEvent;
 import SkipBo.Common.ServerToClient.GameEventWrapper;
 
 import java.io.PrintStream;
@@ -16,7 +16,7 @@ public class ServerView implements ServerModelObserver {
     }
 
     public void printGameEndingEvent(GameEvent networkError) {
-        println(networkError + ". Game will now end for all players for "+ serverGameController.getGameID());
+        println(ANSI.RED +  networkError + ANSI.RESET + ". Game will now end for all players for "+ serverGameController.getGameID());
     }
 
     @Override
@@ -42,6 +42,6 @@ public class ServerView implements ServerModelObserver {
     }
 
     public static void printLobbyMessage(String msg) {
-        out.println("%sLobby Manager%s: %s".formatted(ANSI.RED, ANSI.RESET, msg));
+        out.println("%sLobby Manager%s: %s".formatted(ANSI.BLUE, ANSI.RESET, msg));
     }
 }

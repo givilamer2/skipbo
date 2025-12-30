@@ -4,8 +4,8 @@ import SkipBo.Client.ClientModel;
 import SkipBo.Client.ClientModelObserver;
 import SkipBo.Common.ANSI;
 import SkipBo.Common.Player;
-import SkipBo.Common.ServerToClient.GameEvent;
-import SkipBo.Common.ClientToServer.PlayerMoveType;
+import SkipBo.Common.GameEvent;
+import SkipBo.Common.PlayerMoveType;
 
 import java.io.PrintStream;
 import java.util.ArrayList;
@@ -27,8 +27,7 @@ public class PlayerView implements ClientModelObserver {
             case OPPONENT_MOVED -> {
                 int opponentIndex = m.currentPlayerIndex;
                 printServerMessage("Player %s made a move".formatted(m.playerNames.get(opponentIndex)));
-                printBuildingPiles();
-                printPlayerState(opponentIndex);
+                printGameStateNoMenu();
             }
             case YOU_MOVED -> {
                 printServerMessage("\nYou made a move\n");
@@ -51,8 +50,7 @@ public class PlayerView implements ClientModelObserver {
                 GameEvent.Type eventType = gameEvent.getEventType();
                 switch (eventType){
                     case INVALID_MOVE -> {
-                        printServerMessage("Invalid move: "+ gameEventToText(gameEvent));
-                        printUserPrompt();
+                        printErrorMessage("Server: "+ gameEventToText(gameEvent));
                     }
                     case GAME_NOTIFICATION -> {
                         printServerMessage("\nServer: "+ gameEventToText(gameEvent));

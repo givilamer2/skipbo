@@ -1,61 +1,65 @@
 package SkipBo.Client;
 
+import SkipBo.Client.Computer.ComputerPlayer;
 import SkipBo.Client.Player.PlayerTUI;
-import SkipBo.Client.Player.PlayerView;
-import SkipBo.Common.Player;
-import SkipBo.Common.ServerToClient.GameEvent;
+import SkipBo.Common.GameEvent;
 import SkipBo.Common.ClientToServer.PlayerMove;
 import SkipBo.Common.ClientToServer.ClientPayload;
+import SkipBo.Common.Player;
 import SkipBo.Common.ServerToClient.ServerPayload;
-import SkipBo.Common.Utils;
 
 import java.io.IOException;
 import java.net.Socket;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ClientController {
+public class ClientController extends Thread{
 
     private final ClientModel clientModel;
-    private final PlayerView playerView;
     private final ClientsServerHandler clientsServerHandler;
-    private final SkipBoPlayer playerTUI;
+    private final SkipBoPlayer skipBoPlayer;
+
+    public Player getPlayer() {
+        return clientModel.playerYou;
+    }
 
     private final List<Thread> runningThreadList = new ArrayList<>();
 
-    public ClientController(Socket server_conn, boolean skipName) throws IOException {
-        this.playerView = new PlayerView();
-        this.playerTUI = new PlayerTUI(playerView, this, skipName);
-        Player playerYou =  this.playerTUI.getPlayer();
-        this.clientModel = new ClientModel(playerYou);
-        clientModel.addObserver(playerView);
+    public ClientController(Socket server_conn, boolean skipName, boolean isBot) throws IOException {
+        if (isBot) {
+            this.skipBoPlayer = new ComputerPlayer(this);
+        }
+        else {
+            this.skipBoPlayer = new PlayerTUI( this, skipName);
+        }
+        this.clientModel = new ClientModel(skipBoPlayer.getPlayer());
+        clientModel.addObserver((ClientModelObserver) skipBoPlayer);
         this.clientsServerHandler = new ClientsServerHandler(server_conn, this);
     }
 
 
     public void handleServerPayload(ServerPayload serverPayload) {
-        GameEvent gameEvent = serverPayload.gameEvent();
-        if (gameEvent.getEventType() == GameEvent.Type.GAME_ENDING_ERROR)handleGameEndingError(gameEvent);
-
         String message = serverPayload.message();
-        if (message != null && !message.isBlank())  playerTUI.handleMessage(message);
+        if (message != null && !message.isBlank())  skipBoPlayer.handleServerMessage(message);
+
+        GameEvent gameEvent = serverPayload.gameEvent();
+        if (gameEvent.getEventType() == GameEvent.Type.GAME_ENDING_ERROR) handleGameEndingError(gameEvent);
+
+
         if (gameEvent.getEventType() == GameEvent.Type.GAME_STATE_UPDATED && serverPayload.playerTurnInfo() != null) {
             clientModel.updateState(serverPayload.playerTurnInfo());
         }
-        playerTUI.handleNewGameEvent(gameEvent);
+        skipBoPlayer.handleNewGameEvent(gameEvent);
 
     }
 
-    public void handlePlayerMove(PlayerMove playerMove) {
-        ClientPayload clientPayload = new ClientPayload(clientModel.playerTurnInfo.gameID, playerMove, null);
-
-        Utils.debugPrint("Sending " + clientPayload);
-
+    public void sendPlayerMove(PlayerMove playerMove) {
+        ClientPayload clientPayload = new ClientPayload(clientModel.gameID, playerMove, null);
         clientsServerHandler.sendObject(clientPayload);
     }
 
     public void handleGameEndingError(GameEvent networkError){
-        playerTUI.handleNetworkError(networkError);
+        skipBoPlayer.shutDown(networkError);
         shutDownClient();
     }
 
@@ -63,18 +67,16 @@ public class ClientController {
         for (Thread thread : runningThreadList) {
             thread.interrupt();
         }
-        System.exit(0);
     }
 
 
-    public void joinGameAsPlayer() {
+    public void joinGame() {
         initiateHandshake();
-
         Thread inThread = new Thread(clientsServerHandler::startListeningForServerPayloads);
         inThread.start();
         runningThreadList.add(inThread);
 
-        Thread outThread = new Thread(playerTUI::startPlayer);
+        Thread outThread = new Thread(skipBoPlayer::startPlayer);
         outThread.start();
         runningThreadList.add(outThread);
 
@@ -83,8 +85,13 @@ public class ClientController {
 
     private void initiateHandshake() {
         ServerPayload gameStart =  clientsServerHandler.sendPlayerAndWaitForGameStart(clientModel.playerYou);
-        if (gameStart.gameEvent() != GameEvent.GAME_STARTED) handleGameEndingError(GameEvent.HANDSHAKE_FAILED);
-        handleServerPayload(gameStart);
+        if (gameStart != null  && gameStart.gameEvent() == GameEvent.GAME_STARTED) handleServerPayload(gameStart);
+        else handleGameEndingError(GameEvent.HANDSHAKE_FAILED);
+    }
+
+
+    public void run(){
+        joinGame();
     }
 
 }

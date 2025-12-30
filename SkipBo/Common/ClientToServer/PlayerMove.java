@@ -1,19 +1,25 @@
 package SkipBo.Common.ClientToServer;
 
+import SkipBo.Common.PlayerMoveType;
+
 import java.io.Serializable;
 import java.util.List;
 import java.util.UUID;
 
 
 public record PlayerMove(UUID PlayerID, PlayerMoveType playerMoveType, List<Integer> arguments) implements Serializable {
+    public PlayerMove(UUID PlayerID, PlayerMoveType playerMoveType, List<Integer> arguments) {
+        this.PlayerID = PlayerID;
+        this.playerMoveType = playerMoveType;
+        this.arguments = List.copyOf(arguments);
+    }
 
-    /**
-     * @requires number of args be validated before creation
-     */
-    public PlayerMove {
-        if (playerMoveType.noOfArgs != arguments.size()) {
-            throw new IllegalArgumentException(String.format("Number of arguments (%d) does not match command %s's (%d)", playerMoveType.noOfArgs, playerMoveType, playerMoveType.noOfArgs));
-        }
+    public PlayerMove(PlayerMove playerMove) {
+        this(playerMove.PlayerID, playerMove.playerMoveType, List.copyOf(playerMove.arguments));
+    }
 
+    @Override
+    public String toString() {
+        return playerMoveType + " " +arguments;
     }
 }

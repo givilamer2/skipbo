@@ -3,7 +3,7 @@ package SkipBo.Server;
 import SkipBo.Common.ClientToServer.ClientPayload;
 import SkipBo.Common.Utils;
 import SkipBo.Common.Player;
-import SkipBo.Common.ServerToClient.GameEvent;
+import SkipBo.Common.GameEvent;
 import SkipBo.Common.ServerToClient.ServerPayload;
 
 import java.io.*;
@@ -41,10 +41,15 @@ public class ServersClientHandler {
 
     public GameEvent startServerHandler () {
         ExecutorCompletionService <GameEvent> ecs = new ExecutorCompletionService<>(es);
+        Future<GameEvent> firstGameEventErrorFuture;
+        GameEvent firstGameEventError;
         try {
             ecs.submit(this::serverPayloadOutThread); //doesnt matter
             ecs.submit(this::clientPayloadInThread); // doesnt matter
-            GameEvent firstGameEventError = ecs.take().get(); //blocks until the first problematic game event thrown
+             //blocks until the first problematic game event thrown
+            firstGameEventErrorFuture = ecs.take();
+            //blocks until the first problematic game event thrown
+            firstGameEventError = firstGameEventErrorFuture.get();
             return firstGameEventError; //only returns if this connection is the problem causing one
         }
         catch (InterruptedException e) {//only called when terminated because of others (above or laterally)

@@ -21,8 +21,13 @@ public class Player implements Serializable {
 
         int adjIndex = ThreadLocalRandom.current().nextInt(ADJECTIVES.length);
         int nounIndex = ThreadLocalRandom.current().nextInt(NOUNS.length);
-        int number = ThreadLocalRandom.current().nextInt(1, 1000); // optional number suffix
+        int number = generateRandomInt(1, 1000);
         return ADJECTIVES[adjIndex]  + NOUNS[nounIndex] + "_" + number;
+    }
+
+    private static int generateRandomInt(int start, int end) {
+        int number = ThreadLocalRandom.current().nextInt(start, end); // optional number suffix
+        return number;
     }
 
 
@@ -31,7 +36,7 @@ public class Player implements Serializable {
     }
 
     public Player(String name) {
-        this.name = name;
+        this.name = ANSI.PENCIL+name+ANSI.RESET;
         this.playerID = Utils.generateUUID(name);
         this.isComputer = false;
     }
@@ -39,7 +44,7 @@ public class Player implements Serializable {
 
 
     public Player(boolean isComputer) {
-        this.name = generateRandomName() + "_AI";
+        this.name = ANSI.PINK+"BOT_"+generateRandomName() +ANSI.RESET;
         this.isComputer = isComputer;
         this.playerID = Utils.generateUUID(name);
     }
