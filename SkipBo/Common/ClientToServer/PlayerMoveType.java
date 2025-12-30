@@ -1,4 +1,4 @@
-package SkipBo.Common;
+package SkipBo.Common.ClientToServer;
 
 public enum PlayerMoveType {
     PLAY_FROM_HAND ("play", "[card value in hand] [building pile index]",2, false),
@@ -7,7 +7,7 @@ public enum PlayerMoveType {
     DISCARD ("discard", "[card value in hand] [discard pile index]" ,2, false),
     PRINT_MENU ("menu", "(print menu only)", 0, true),
     PRINT_GAME ("game", "(print game state only)", 0, true),
-    CHAT ("chat", "(chat to other players in game)", -1, false, String.class);
+    CHAT ("c", "[chat message]", -1, false, String.class);
 
     public final String explanation;
     public final int noOfArgs;

@@ -5,7 +5,7 @@ import SkipBo.Client.ClientModelObserver;
 import SkipBo.Common.ANSI;
 import SkipBo.Common.Player;
 import SkipBo.Common.GameEvent;
-import SkipBo.Common.PlayerMoveType;
+import SkipBo.Common.ClientToServer.PlayerMoveType;
 
 import java.io.PrintStream;
 import java.util.ArrayList;
@@ -57,7 +57,7 @@ public class PlayerView implements ClientModelObserver {
                     case GAME_NOTIFICATION -> {
                         printServerMessage("\nServer: "+ gameEventToText(gameEvent));
                     }
-                    case GAME_ENDING_ERROR -> {
+                    case GAME_ENDING_EVENT -> {
                         printNetworkError(gameEvent);
                     }
                     default -> throw new RuntimeException("Invalid event type passed");
@@ -167,4 +167,8 @@ public class PlayerView implements ClientModelObserver {
     }
 
 
+    public void displayChatMessage(String message) {
+        out.println("\n" + message);
+        printUserPrompt();
+    }
 }

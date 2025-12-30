@@ -12,5 +12,9 @@ public interface SkipBoPlayer {
 
     void startPlayer();
 
-    void handleNewGameEvent(GameEvent gameEvent);
+    void handleNonEndingGameEvent(GameEvent gameEvent);
+
+    void handleChatFromOthers(String message);
+
+    void handleChatFromYou(String message);
 }

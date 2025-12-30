@@ -21,6 +21,8 @@ public class ServersClientHandler {
     private final ObjectInputStream objectIn;
     private final Player player;
 
+    private ServerGameController serverGameController;
+
 
 
     public ServersClientHandler(Socket clientConn) throws IOException, ClassNotFoundException {
@@ -39,7 +41,8 @@ public class ServersClientHandler {
         return player;
     }
 
-    public GameEvent startServerHandler () {
+    public GameEvent startServerHandler (ServerGameController serverGameController) {
+        this.serverGameController = serverGameController;
         ExecutorCompletionService <GameEvent> ecs = new ExecutorCompletionService<>(es);
         Future<GameEvent> firstGameEventErrorFuture;
         GameEvent firstGameEventError;
@@ -83,8 +86,12 @@ public class ServersClientHandler {
         while (true) {
             try {
                 Object incomingObject = getIncomingObject();
-                if (incomingObject instanceof ClientPayload clientPayload)  ServerGameController.handleIncomingClientPayload(clientPayload);
-                else return GameEvent.UNEXPECTED_PAYLOAD;
+                if (incomingObject instanceof ClientPayload clientPayload) {
+                    serverGameController.handleIncomingClientPayload(clientPayload);
+                }
+                else {
+                    return GameEvent.UNEXPECTED_PAYLOAD;
+                }
             }
             catch (IOException e) {
                 closeConnection();

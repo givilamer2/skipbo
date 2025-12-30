@@ -8,12 +8,12 @@ import SkipBo.Common.ANSI;
 import SkipBo.Common.ClientToServer.PlayerMove;
 import SkipBo.Common.Player;
 import SkipBo.Common.GameEvent;
-import SkipBo.Common.PlayerMoveType;
+import SkipBo.Common.ClientToServer.PlayerMoveType;
 
-import java.sql.SQLOutput;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 
 public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
@@ -21,6 +21,10 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
     private final Player player;
     private final ClientController clientController;
     private ClientModel m;
+
+    private static final long MIN_INTERVAL_MS = 5*1000; //min message interval
+    private long lastSentTime = 0;
+    private int chat_message_delay_ms = 4000;
 
     public ComputerPlayer(ClientController clientController) {
         this.clientController = clientController;
@@ -50,7 +54,7 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
     }
 
     @Override
-    public void handleNewGameEvent(GameEvent gameEvent) {
+    public void handleNonEndingGameEvent(GameEvent gameEvent) {
         switch (gameEvent) {
             case YOUR_TURN -> {
                 //analyse game
@@ -89,6 +93,10 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
                     botPrint(String.valueOf(playerMove));
                     clientController.sendPlayerMove(playerMove);
 
+
+
+                    sendRandomMessage();
+
                 }
 
 
@@ -100,6 +108,44 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
         }
 
 
+    }
+
+
+
+    public static String getRandomResponse() {
+        List<String> RESPONSES = List.of(
+                "git gud", "no u", "ez clap", "?", "problem?", "67");
+
+        int index = ThreadLocalRandom.current().nextInt(RESPONSES.size());
+        return RESPONSES.get(index);
+    }
+
+
+    private void sendRandomMessage() {
+        try {
+            chat_message_delay_ms = 1000;
+            TimeUnit.MILLISECONDS.sleep(chat_message_delay_ms);
+        }
+        catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+        PlayerMove chatMove = new PlayerMove(m.playerYou.playerID, PlayerMoveType.CHAT, Arrays.asList(getRandomResponse()));
+        clientController.sendPlayerMove(chatMove);
+    }
+
+    @Override
+    public void handleChatFromOthers(String message) {
+        long now = System.currentTimeMillis();
+        if (now - lastSentTime < MIN_INTERVAL_MS) {
+            // Too soon, skip sending
+            return;
+        }
+        lastSentTime = now;
+        sendRandomMessage();
+    }
+
+    @Override
+    public void handleChatFromYou(String message) {
     }
 
     private void botPrint(String msg) {

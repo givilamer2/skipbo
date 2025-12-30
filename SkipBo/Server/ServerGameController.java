@@ -1,5 +1,7 @@
 package SkipBo.Server;
 
+import SkipBo.Common.ClientToServer.PlayerMove;
+import SkipBo.Common.ClientToServer.PlayerMoveType;
 import SkipBo.Common.Utils;
 import SkipBo.Common.Player;
 import SkipBo.Common.ClientToServer.ClientPayload;
@@ -35,7 +37,7 @@ public class ServerGameController extends Thread implements ServerModelObserver 
             playerList.add(player);
             ServersClientHandler serversClientHandler = clientList.get(i);
             playerToClientHandlers.put(player, serversClientHandler);
-            gameECS.submit(serversClientHandler::startServerHandler); //opens game event tunnel with client
+            gameECS.submit(()->serversClientHandler.startServerHandler(this)); //opens game event tunnel with client
         }
         serverView = new ServerView(this);
         skipBo = new SkipBo(playerList);
@@ -53,7 +55,7 @@ public class ServerGameController extends Thread implements ServerModelObserver 
         while (true) {
             try {
                 GameEvent firstGameEndingEvent = gameECS.take().get();
-                if (firstGameEndingEvent.getEventType() == GameEvent.Type.GAME_ENDING_ERROR) {
+                if (firstGameEndingEvent.getEventType() == GameEvent.Type.GAME_ENDING_EVENT) {
                     sendPayloadToAll(new ServerPayload(firstGameEndingEvent, null, null));
                     gameES.shutdownNow();
 
@@ -81,12 +83,29 @@ public class ServerGameController extends Thread implements ServerModelObserver 
 
 
 
-    public static void handleIncomingClientPayload(ClientPayload clientPayload) {
+    public void handleIncomingClientPayload(ClientPayload clientPayload) {
         SkipBo skipBo = ServerLobbyManager.gameControllers.get(clientPayload.gameID()).skipBo;
         if (skipBo == null) throw new RuntimeException("Game not found");
-        skipBo.enqueuePlayerMove(clientPayload.playerMove());
+        PlayerMove playerMove = clientPayload.playerMove();
+
+        if (playerMove.playerMoveType() == PlayerMoveType.CHAT) {
+            handleChatMessage(playerMove);
+        }
+        else {
+            skipBo.enqueuePlayerMove(playerMove);
+        }
+
     }
 
+    private void handleChatMessage(PlayerMove playerMove) {
+
+        Player sender = this.skipBo.playerList.stream().filter(p->p.samePlayerID(playerMove.PlayerID())).findAny().get();
+        String chat_message = String.join(" ", playerMove.arguments());
+        String formatted_chat_message = "(CHAT) %s: %s".formatted(sender.name, chat_message);
+        serverView.printGameMessage(formatted_chat_message);
+        sendPayloadToOne(sender, new ServerPayload(GameEvent.CHAT_FROM_YOU, formatted_chat_message, null));
+        sendPayloadToAllExcept(sender, new ServerPayload(GameEvent.CHAT_FROM_OTHERS, formatted_chat_message, null));
+    }
 
 
     @Override
@@ -129,7 +148,7 @@ public class ServerGameController extends Thread implements ServerModelObserver 
                 serverPayload = new ServerPayload(GameEvent.YOUR_TURN, null, playerInfo);
                 sendPayloadToOne(currentPlayer, serverPayload);
                 for (Player player : skipBo.playerList) {
-                    if (player != currentPlayer) {
+                    if (!player.equals(currentPlayer)) {
                         serverPayload = new ServerPayload(GameEvent.OPPONENT_TURN, null, null);
                         sendPayloadToOne(player, serverPayload);
                     }
@@ -142,7 +161,7 @@ public class ServerGameController extends Thread implements ServerModelObserver 
 
 
                 for (Player nonPlayer : skipBo.playerList) {
-                    if (nonPlayer != currentPlayer) {
+                    if (!nonPlayer.equals(currentPlayer)) {
                         PlayerTurnInfo nonPlayerTurnInfo = new PlayerTurnInfo(skipBo, nonPlayer);
                         serverPayload = new ServerPayload(GameEvent.OPPONENT_MOVED, null, nonPlayerTurnInfo);
                         sendPayloadToOne(nonPlayer, serverPayload);
@@ -171,6 +190,15 @@ public class ServerGameController extends Thread implements ServerModelObserver 
 
     private void sendPayloadToAll(ServerPayload serverPayload) {
         for (Map.Entry<Player, ServersClientHandler> player_client : playerToClientHandlers.entrySet()) {
+            ServersClientHandler serversClientHandler = player_client.getValue();
+            serversClientHandler.addPayloadToOutQueue(serverPayload);
+        }
+    }
+
+    private void sendPayloadToAllExcept(Player exceptThisPlayer, ServerPayload serverPayload) {
+        for (Map.Entry<Player, ServersClientHandler> player_client : playerToClientHandlers.entrySet()) {
+            Player player = player_client.getKey();
+            if (player.equals(exceptThisPlayer)) {continue;}
             ServersClientHandler serversClientHandler = player_client.getValue();
             serversClientHandler.addPayloadToOutQueue(serverPayload);
         }

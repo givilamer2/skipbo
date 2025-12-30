@@ -5,7 +5,7 @@ import SkipBo.Client.ClientModel;
 import SkipBo.Client.ClientModelObserver;
 import SkipBo.Client.SkipBoPlayer;
 import SkipBo.Common.ClientToServer.PlayerMove;
-import SkipBo.Common.PlayerMoveType;
+import SkipBo.Common.ClientToServer.PlayerMoveType;
 import SkipBo.Common.Player;
 import SkipBo.Common.GameEvent;
 
@@ -74,8 +74,18 @@ public class PlayerTUI  implements SkipBoPlayer, ClientModelObserver {
     }
 
     @Override
-    public void handleNewGameEvent(GameEvent gameEvent) {
+    public void handleNonEndingGameEvent(GameEvent gameEvent) {
         playerView.printNewGameEvent(gameEvent);
+    }
+
+    @Override
+    public void handleChatFromOthers(String message) {
+        playerView.displayChatMessage(message);
+    }
+
+    @Override
+    public void handleChatFromYou(String message) {
+        playerView.displayChatMessage(message);
     }
 
     @Override

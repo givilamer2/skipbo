@@ -51,10 +51,10 @@ public class ClientsServerHandler {
             throw new RuntimeException("Unrecognised payload");
         }
         catch (IOException e) {
-            clientController.handleGameEndingError(GameEvent.SERVER_DISCONNECTED);
+            clientController.handleGameEndingEvent(GameEvent.SERVER_DISCONNECTED);
         }
         catch (ClassNotFoundException e) {
-            clientController.handleGameEndingError(GameEvent.UNEXPECTED_PAYLOAD);
+            clientController.handleGameEndingEvent(GameEvent.UNEXPECTED_PAYLOAD);
         }
         return null;
     }
@@ -67,7 +67,7 @@ public class ClientsServerHandler {
             Utils.debugPrint("Sent " + object);
         }
         catch (IOException e) {
-            clientController.handleGameEndingError(GameEvent.SERVER_DISCONNECTED);
+            clientController.handleGameEndingEvent(GameEvent.SERVER_DISCONNECTED);
         }
     }
 }

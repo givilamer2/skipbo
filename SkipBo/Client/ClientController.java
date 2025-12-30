@@ -40,16 +40,28 @@ public class ClientController extends Thread{
 
     public void handleServerPayload(ServerPayload serverPayload) {
         String message = serverPayload.message();
-        if (message != null && !message.isBlank())  skipBoPlayer.handleServerMessage(message);
+        if (message != null && !message.isBlank()) {
+            if (serverPayload.gameEvent() == GameEvent.CHAT_FROM_OTHERS) {
+                skipBoPlayer.handleChatFromOthers(message);
+                return;
+            }else if(serverPayload.gameEvent() == GameEvent.CHAT_FROM_YOU){
+                skipBoPlayer.handleChatFromYou(message);
+                return;
+            }
+            else {
+                skipBoPlayer.handleServerMessage(message);
+            }
+
+        }
 
         GameEvent gameEvent = serverPayload.gameEvent();
-        if (gameEvent.getEventType() == GameEvent.Type.GAME_ENDING_ERROR) handleGameEndingError(gameEvent);
+        if (gameEvent.getEventType() == GameEvent.Type.GAME_ENDING_EVENT) handleGameEndingEvent(gameEvent);
 
 
         if (gameEvent.getEventType() == GameEvent.Type.GAME_STATE_UPDATED && serverPayload.playerTurnInfo() != null) {
             clientModel.updateState(serverPayload.playerTurnInfo());
         }
-        skipBoPlayer.handleNewGameEvent(gameEvent);
+        skipBoPlayer.handleNonEndingGameEvent(gameEvent);
 
     }
 
@@ -58,7 +70,7 @@ public class ClientController extends Thread{
         clientsServerHandler.sendObject(clientPayload);
     }
 
-    public void handleGameEndingError(GameEvent networkError){
+    public void handleGameEndingEvent(GameEvent networkError){
         skipBoPlayer.shutDown(networkError);
         shutDownClient();
     }
@@ -86,7 +98,7 @@ public class ClientController extends Thread{
     private void initiateHandshake() {
         ServerPayload gameStart =  clientsServerHandler.sendPlayerAndWaitForGameStart(clientModel.playerYou);
         if (gameStart != null  && gameStart.gameEvent() == GameEvent.GAME_STARTED) handleServerPayload(gameStart);
-        else handleGameEndingError(GameEvent.HANDSHAKE_FAILED);
+        else handleGameEndingEvent(GameEvent.HANDSHAKE_FAILED);
     }
 
 

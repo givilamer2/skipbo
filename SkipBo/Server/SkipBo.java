@@ -3,7 +3,7 @@ package SkipBo.Server;
 import SkipBo.Common.GameEvent;
 import SkipBo.Common.Player;
 import SkipBo.Common.ClientToServer.PlayerMove;
-import SkipBo.Common.PlayerMoveType;
+import SkipBo.Common.ClientToServer.PlayerMoveType;
 import SkipBo.Common.ServerToClient.GameEventWrapper;
 import SkipBo.Common.Utils;
 

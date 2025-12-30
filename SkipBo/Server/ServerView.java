@@ -16,7 +16,7 @@ public class ServerView implements ServerModelObserver {
     }
 
     public void printGameEndingEvent(GameEvent networkError) {
-        println(ANSI.RED +  networkError + ANSI.RESET + ". Game will now end for all players for "+ serverGameController.getGameID());
+        printGameMessage(ANSI.RED +  networkError + ANSI.RESET + ". Game will now end for all players for "+ serverGameController.getGameID());
     }
 
     @Override
@@ -33,11 +33,11 @@ public class ServerView implements ServerModelObserver {
             case GameEvent.GAME_OVER ->  "GAME OVER\nCongratulations! Player %s has won with a winning score of %d!".formatted(playerName, skipBo.winningScore);
             default -> playerName + ": " + gameEvent.toString();
         };
-        println(text_output);
+        printGameMessage(text_output);
     }
 
 
-    private void println(String msg){
+    public void printGameMessage(String msg){
         out.println("%sGame %.8s%s: %s".formatted(ANSI.GREEN, serverGameController.getGameID(), ANSI.RESET, msg));
     }
 

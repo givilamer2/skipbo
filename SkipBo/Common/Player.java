@@ -1,6 +1,7 @@
 package SkipBo.Common;
 
 import java.io.Serializable;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -41,6 +42,22 @@ public class Player implements Serializable {
         this.isComputer = false;
     }
 
+
+    @Override
+    public boolean equals(Object object) {
+        if (object == null || getClass() != object.getClass()) return false;
+        Player player = (Player) object;
+        return Objects.equals(playerID, player.playerID);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(playerID);
+    }
+
+    public boolean samePlayerID(UUID playerID) {
+        return Objects.equals(this.playerID, playerID);
+    }
 
 
     public Player(boolean isComputer) {
