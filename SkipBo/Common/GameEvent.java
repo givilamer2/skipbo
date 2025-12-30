@@ -12,12 +12,12 @@ public enum GameEvent {
     OPPONENT_MOVED (Type.GAME_STATE_UPDATED),
     YOU_MOVED (Type.GAME_STATE_UPDATED),
     GAME_OVER(Type.GAME_STATE_UPDATED),
-
+    YOUR_TURN (Type.GAME_STATE_UPDATED),
 
     //notification purposes only
     TURN_ENDED,
     OPPONENT_TURN,
-    YOUR_TURN,
+
 
     BUILDING_PILE_COMPLETED,
     REFILLING_HAND,

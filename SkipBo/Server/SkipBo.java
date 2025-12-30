@@ -226,7 +226,7 @@ public class SkipBo {
 
             //refreshes top cards after every move
 
-            //refill hand
+            //refill hand before the start of every turn
             boolean successfullyRefilledAtLeast1Card = refillHand(currentPlayerHand, drawPile);
             if (!successfullyRefilledAtLeast1Card) {
                 return GameEvent.EMPTY_DRAWPILE_AND_HAND_BOT_TRIGGERED_GAME_OVER;
@@ -261,7 +261,7 @@ public class SkipBo {
 
                             //play actual card
                             int playedCard = currentPlayerHand.remove(currentPlayerHand.indexOf(valueToPlayFromHand));
-                            selectedBuildingPile.add(playedCard);
+                            selectedBuildingPile.addFirst(playedCard);
 
 
                             //clears pile if full
@@ -305,7 +305,7 @@ public class SkipBo {
 
                             //play actual card
                             int playedCard = selectedDiscardPile.remove(0);
-                            selectedBuildingPile.add(playedCard);
+                            selectedBuildingPile.addFirst(playedCard);
 
 
                             //clears pile if full
@@ -332,7 +332,7 @@ public class SkipBo {
 
                             //play actual card
                             int playedCard = currentPlayerStockPile.remove(0);
-                            selectedBuildingPile.add(playedCard);
+                            selectedBuildingPile.addFirst(playedCard);
 
 
                             //clears pile if full
@@ -351,7 +351,7 @@ public class SkipBo {
                             int discardedCard = currentPlayerHand.remove(currentPlayerHand.indexOf(valueInHandToDiscard)); //pops card
 
 
-                            currentPlayerDiscard.get(discardPileIndex).add(discardedCard); //adds card to selected discardPile
+                            currentPlayerDiscard.get(discardPileIndex).addFirst(discardedCard); //adds card to selected discardPile
 
                             notifyObservers(GameEvent.MOVE_MADE);
                             break currentTurn;
@@ -475,7 +475,7 @@ public class SkipBo {
                 notifyObservers(GameEvent.DRAW_PILE_EMPTY);
             }
             else {
-                currentPlayerHand.add(drawPile.remove(0));
+                currentPlayerHand.addFirst(drawPile.remove(0));
             }
         }
         return true;

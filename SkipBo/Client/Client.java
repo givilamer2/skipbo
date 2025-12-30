@@ -34,7 +34,7 @@ public class Client {
             Socket server_conn = ClientListener.getServerConn(server_address, port, reconnect_interval_seconds);
             ClientController clientController = new ClientController(server_conn, true, true);
             clientController.start();
-            System.out.println(clientController.getPlayer() + " started.");
+
         }
     }
 

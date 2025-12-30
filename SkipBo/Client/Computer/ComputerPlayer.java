@@ -46,6 +46,7 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
 
     @Override
     public void startPlayer() {
+        System.out.println(player.name + " joined Game " + ANSI.GREEN +m.gameID +ANSI.RESET);
     }
 
     @Override
@@ -85,7 +86,7 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
                     if (chosenDiscardPileIndex == -1) chosenDiscardPileIndex = 0;
                     var args = Arrays.asList(highestCardValue, chosenDiscardPileIndex);
                     PlayerMove playerMove = new PlayerMove(m.playerYou.playerID, PlayerMoveType.DISCARD, args);
-//                    botPrint(String.valueOf(playerMove));
+                    botPrint(String.valueOf(playerMove));
                     clientController.sendPlayerMove(playerMove);
 
                 }

@@ -125,7 +125,8 @@ public class ServerGameController extends Thread implements ServerModelObserver 
                 sendPayloadToAll(serverPayload);
             }
             case GameEvent.TURN_STARTED -> {
-                serverPayload = new ServerPayload(GameEvent.YOUR_TURN, null, null);
+                PlayerTurnInfo playerInfo = new PlayerTurnInfo(skipBo, currentPlayer);
+                serverPayload = new ServerPayload(GameEvent.YOUR_TURN, null, playerInfo);
                 sendPayloadToOne(currentPlayer, serverPayload);
                 for (Player player : skipBo.playerList) {
                     if (player != currentPlayer) {
