@@ -14,7 +14,7 @@ public class Utils {
     }
 
     public static String formatUUID(UUID uuid) {
-        return String.format("%.8s", uuid);
+        return ANSI.GREEN + String.format("%.8s", uuid) + ANSI.RESET;
     }
 
     public static UUID generateUUID(String uniqueString) {

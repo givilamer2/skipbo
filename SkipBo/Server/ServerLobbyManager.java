@@ -6,7 +6,6 @@ import SkipBo.Common.ClientToServer.PlayerMoveType;
 import SkipBo.Common.NetworkError;
 import SkipBo.Common.ServerToClient.GameEvent;
 import SkipBo.Common.Player_Info;
-import SkipBo.Common.ServerToClient.GameEventWrapper;
 import SkipBo.Common.ServerToClient.ServerPayload;
 import SkipBo.Common.Utils;
 
@@ -29,7 +28,7 @@ public class ServerLobbyManager extends Thread implements NetworkController {
 
     //name lists
     private final Map<Player_Info, ServersClientHandler> playerInfoToClientMap = new ConcurrentHashMap<>();
-    private final Map<String, ServersClientHandler> playerNamesToClientMap = new ConcurrentHashMap<>();
+    private final Map<String, ServersClientHandler> cleanPlayerNamesToClientMap = new ConcurrentHashMap<>();
     private final List<ServersClientHandler> lobbyClientList = new CopyOnWriteArrayList<>();
 
 
@@ -88,9 +87,10 @@ public class ServerLobbyManager extends Thread implements NetworkController {
 
         switch (playerMoveType) {
             case CHAT -> {
-                String formatPlayerChatMessage = ServerView.formatPlayerChatMessage(playerMove, playerInfo);
-                broadcastToOneClient(GameEvent.CHAT_FROM_YOU, formatPlayerChatMessage, client);
-                broadcastToAllExceptOneClients(GameEvent.CHAT_FROM_OTHERS, formatPlayerChatMessage, client);
+                String formattedPlayerChatMessage = ServerView.formatPlayerChatMessage(playerMove, playerInfo);
+                broadcastToOneClient(GameEvent.CHAT_FROM_YOU, formattedPlayerChatMessage, client);
+                broadcastToAllExceptOneClients(GameEvent.CHAT_FROM_OTHERS, formattedPlayerChatMessage, client);
+                ServerView.printLobbyMessage(formattedPlayerChatMessage);
             }
             case HOST_GAME -> {
                 List playerNames = playerMove.arguments(); //might cause issues
@@ -103,7 +103,7 @@ public class ServerLobbyManager extends Thread implements NetworkController {
                 selectedClients.add(client);
                 for (Object unsafePlayerName : playerNames) {
                     String playerName = String.valueOf(unsafePlayerName);
-                    ServersClientHandler selectedClient  = playerNamesToClientMap.get(playerName);
+                    ServersClientHandler selectedClient  = cleanPlayerNamesToClientMap.get(playerName);
                     if (selectedClient != null && selectedClient != client) {
                         selectedClients.add(selectedClient);
                     }
@@ -119,7 +119,7 @@ public class ServerLobbyManager extends Thread implements NetworkController {
             case PLAYERS -> {
                 StringBuilder lobbyInfoBuilder = new StringBuilder("Waiting players:");
                 int i = 1;
-                for (String playerName : playerNamesToClientMap.keySet()) {
+                for (String playerName : cleanPlayerNamesToClientMap.keySet()) {
                     if (playerName.equals(playerInfo.getCleanName())) continue;
                     lobbyInfoBuilder.append("\n%d. %s".formatted(i, playerName));
                     i++;
@@ -131,10 +131,10 @@ public class ServerLobbyManager extends Thread implements NetworkController {
 
         }
     }
-    private ServersClientHandler removeClientFromLobbyNameList(ServersClientHandler clientToRemove) {
+    private void removeClientFromLobbyNameList(ServersClientHandler clientToRemove) {
         lobbyClientList.remove(clientToRemove);
         playerInfoToClientMap.remove(clientToRemove.getPlayerInfo());
-        return playerNamesToClientMap.remove(clientToRemove.getPlayerInfo().name);
+        cleanPlayerNamesToClientMap.remove(clientToRemove.getPlayerInfo().getCleanName());
     }
 
     private ServersClientHandler performHandshake(Socket client_conn) {
@@ -143,7 +143,7 @@ public class ServerLobbyManager extends Thread implements NetworkController {
             ServersClientHandler newClient = new ServersClientHandler(client_conn);
             newClient.performHandshake();
             String playerName = newClient.getPlayerInfo().name;
-            if (playerNamesToClientMap.containsKey(playerName)) {
+            if (cleanPlayerNamesToClientMap.containsKey(playerName)) {
                 ServerView.printLobbyMessage("Name already exists.");
                 throw new IllegalArgumentException() ;
             }
@@ -168,17 +168,18 @@ public class ServerLobbyManager extends Thread implements NetworkController {
         clientES.submit(newClient::startServerHandler);
         lobbyClientList.add(newClient);
         playerInfoToClientMap.put(newClient.getPlayerInfo(), newClient);
-        playerNamesToClientMap.put(newClient.getPlayerInfo().getCleanName(), newClient);
+        cleanPlayerNamesToClientMap.put(newClient.getPlayerInfo().getCleanName(), newClient);
         broadcastToOneClient(GameEvent.LOBBY_JOINED, "Welcome to the lobby %s!".formatted(newClient.getPlayerInfo().name), newClient);
         broadcastToAllExceptOneClients(GameEvent.LOBBY_INFO, "Welcome to the lobby %s!".formatted(newClient.getPlayerInfo().name), newClient);
     }
 
     private void kickClientFromLobby(Player_Info playerInfo, String message) {
         ServersClientHandler problemClient = playerInfoToClientMap.remove(playerInfo);
-        playerNamesToClientMap.remove(playerInfo.name);
+        cleanPlayerNamesToClientMap.remove(playerInfo.getCleanName());
         lobbyClientList.remove(problemClient);
         problemClient.killClient();
         broadcastToAllClients(GameEvent.LOBBY_INFO,message);
+        ServerView.printLobbyMessage(message);
     }
 
 

@@ -26,6 +26,7 @@ public class ServerGameController extends Thread implements ServerModelObserver,
 
     private final SkipBo skipBo;
     private final ServerView serverView;
+    private volatile boolean gameEndTriggered = false;
 
 
 
@@ -47,16 +48,20 @@ public class ServerGameController extends Thread implements ServerModelObserver,
 
     @Override
     public void handleNetworkError(NetworkError networkError, ServersClientHandler serversClientHandler) {
+        if (gameEndTriggered) return;
+        gameEndTriggered = true;
         Player_Info player_info = serversClientHandler.getPlayerInfo();
-        Utils.debugPrint("Game %s: %s: %s".formatted(Utils.formatUUID(skipBo.gameID), player_info.name, networkError));
+        Utils.debugPrint("Game Controller %s: %s: %s".formatted(Utils.formatUUID(skipBo.gameID), player_info.name, networkError));
         switch (networkError) {
             case CLIENT_DISCONNECTED -> {
-                sendPayloadToAll(new ServerPayload(GameEvent.CLIENT_DISCONNECTED, "%s disconnected".formatted(player_info.name)));
+                GameEvent clientDisconnected = GameEvent.CLIENT_DISCONNECTED;
+                sendPayloadToAll(new ServerPayload(clientDisconnected, "%s disconnected. Terminating game".formatted(player_info.name)));
             }
             case INVALID_PAYLOAD -> {
-                sendPayloadToAll(new ServerPayload(GameEvent.INVALID_PAYLOAD, "%s sent an malformed payload".formatted(player_info.name)));
+                sendPayloadToAll(new ServerPayload(GameEvent.INVALID_PAYLOAD, "%s sent an malformed payload. Terminating game.".formatted(player_info.name)));
             }
         }
+        serverView.printGameEndingEvent(networkError);
         closeAllPlayerConnections();
     }
 

@@ -54,7 +54,7 @@ public class ServersClientHandler {
     }
 
     private void handleNetworkError (NetworkError networkError) {
-        Utils.debugPrint ("CLIENT HANDLER %s: got new termination event %s".formatted(this.playerInfo.name ,networkError.toString() ) );
+        Utils.debugPrint ("CLIENT HANDLER %s: got new termination event %s from %s".formatted(this.playerInfo.name ,networkError.toString() , Thread.currentThread().getName()) );
         networkController.handleNetworkError(networkError, this);
 
     }

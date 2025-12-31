@@ -23,8 +23,8 @@ public class ServerView implements ServerModelObserver {
         return "(CHAT) %s: %s".formatted(playerInfo.name, chat_message);
     }
 
-    public void printGameEndingEvent(GameEvent networkError) {
-        printGameMessage(ANSI.RED +  networkError + ANSI.RESET + ". Game will now end for all players for "+ serverGameController.getGameID());
+    public void printGameEndingEvent(Enum<?> networkError) {
+        printGameMessage(ANSI.RED +  networkError + ANSI.RESET + ". Game will now end for all players in Game "+ Utils.formatUUID(serverGameController.getGameID()));
     }
 
     @Override
