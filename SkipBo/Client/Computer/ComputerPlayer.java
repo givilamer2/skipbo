@@ -6,7 +6,7 @@ import SkipBo.Client.ClientModelObserver;
 import SkipBo.Client.SkipBoPlayer;
 import SkipBo.Common.ANSI;
 import SkipBo.Common.ClientToServer.PlayerMove;
-import SkipBo.Common.Player;
+import SkipBo.Common.Player_Info;
 import SkipBo.Common.GameEvent;
 import SkipBo.Common.ClientToServer.PlayerMoveType;
 
@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit;
 
 public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
 
-    private final Player player;
+    private final Player_Info playerInfo;
     private final ClientController clientController;
     private ClientModel m;
 
@@ -28,29 +28,27 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
 
     public ComputerPlayer(ClientController clientController) {
         this.clientController = clientController;
-        this.player = new Player(true);
+        this.playerInfo = new Player_Info(true);
     }
 
 
     @Override
-    public Player getPlayer() {
-        return player;
+    public Player_Info getPlayer() {
+        return playerInfo;
     }
 
     @Override
     public void handleServerMessage(String message) {}
 
     @Override
-    public void shutDown(GameEvent networkError) {
+    public void handleShutDown(GameEvent networkError) {
         botPrint(ANSI.RED + networkError + ANSI.RESET);
         Thread.currentThread().interrupt();
-        return;
-//        System.exit(0);
     }
 
     @Override
     public void startPlayer() {
-        System.out.println(player.name + " joined Game " + ANSI.GREEN +m.gameID +ANSI.RESET);
+        System.out.println(playerInfo.name + " started");
     }
 
     @Override
@@ -63,7 +61,7 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
                 //then play any valid card from hand
 
                 //discard highest card
-                if (m.yourHand != null && !m.yourHand.isEmpty()) {
+                if (m !=null && m.yourHand != null && !m.yourHand.isEmpty()) {
                     int highestCardValue = Collections.max(m.yourHand);
                     int chosenDiscardPileIndex = -1; //be default
                     for (int i = 0; i < m.playersDiscardPiles.get(m.yourPlayerIndex).size(); i++) {
@@ -89,7 +87,7 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
                     }
                     if (chosenDiscardPileIndex == -1) chosenDiscardPileIndex = 0;
                     var args = Arrays.asList(highestCardValue, chosenDiscardPileIndex);
-                    PlayerMove playerMove = new PlayerMove(m.playerYou.playerID, PlayerMoveType.DISCARD, args);
+                    PlayerMove playerMove = new PlayerMove(m.playerInfoYou.playerID, PlayerMoveType.DISCARD, args);
                     botPrint(String.valueOf(playerMove));
                     clientController.sendPlayerMove(playerMove);
 
@@ -101,7 +99,7 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
 
 
             }
-            case GAME_OVER -> shutDown(gameEvent);
+            case GAME_OVER -> handleShutDown(gameEvent);
             default -> {
 
             }
@@ -129,7 +127,7 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
         catch (InterruptedException e) {
             throw new RuntimeException(e);
         }
-        PlayerMove chatMove = new PlayerMove(m.playerYou.playerID, PlayerMoveType.CHAT, Arrays.asList(getRandomResponse()));
+        PlayerMove chatMove = new PlayerMove(m.playerInfoYou.playerID, PlayerMoveType.CHAT, Arrays.asList(getRandomResponse()));
         clientController.sendPlayerMove(chatMove);
     }
 
@@ -149,7 +147,7 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
     }
 
     private void botPrint(String msg) {
-        System.out.println(player.name + ": " + msg);
+        System.out.println(playerInfo.name + ": " + msg);
     }
 
     @Override

@@ -1,7 +1,9 @@
 package SkipBo.Server;
 
 import SkipBo.Common.ANSI;
+import SkipBo.Common.ClientToServer.PlayerMove;
 import SkipBo.Common.GameEvent;
+import SkipBo.Common.Player_Info;
 import SkipBo.Common.ServerToClient.GameEventWrapper;
 
 import java.io.PrintStream;
@@ -15,22 +17,27 @@ public class ServerView implements ServerModelObserver {
         this.serverGameController = serverGameController;
     }
 
+    static String formatPlayerChatMessage(PlayerMove playerMove, Player_Info playerInfo) {
+        String chat_message = String.join(" ", playerMove.arguments());
+        return "(CHAT) %s: %s".formatted(playerInfo.name, chat_message);
+    }
+
     public void printGameEndingEvent(GameEvent networkError) {
         printGameMessage(ANSI.RED +  networkError + ANSI.RESET + ". Game will now end for all players for "+ serverGameController.getGameID());
     }
 
     @Override
-    public void onEvent(SkipBo skipBo, GameEventWrapper gameEventWrapper) {
+    public void onEvent(SkipBoModel skipBoModel, GameEventWrapper gameEventWrapper) {
         var gameEvent = gameEventWrapper.gameEvent();
-        var targetedPlayer = gameEventWrapper.targetedPlayer();
+        var targetedPlayer = gameEventWrapper.playerInfo();
         var playerName = targetedPlayer.name;
         String text_output = switch (gameEvent) {
             case GameEvent.GAME_STARTED -> {
-                yield "Game has started with %d players: %s".formatted(skipBo.numOfPlayers, skipBo.playerList);
+                yield "Game has started with %d players: %s".formatted(skipBoModel.numOfPlayers, skipBoModel.playerInfoList);
             }
             case GameEvent.TURN_ENDED -> "Turn has ended for Player %s".formatted(playerName);
             case GameEvent.TURN_STARTED -> "Turn has started for Player %s".formatted(playerName);
-            case GameEvent.GAME_OVER ->  "GAME OVER\nCongratulations! Player %s has won with a winning score of %d!".formatted(playerName, skipBo.winningScore);
+            case GameEvent.GAME_OVER ->  "GAME OVER\nCongratulations! Player %s has won with a winning score of %d!".formatted(playerName, skipBoModel.winningScore);
             default -> playerName + ": " + gameEvent.toString();
         };
         printGameMessage(text_output);

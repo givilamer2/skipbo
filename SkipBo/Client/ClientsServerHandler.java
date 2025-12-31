@@ -1,7 +1,7 @@
 package SkipBo.Client;
 
 import SkipBo.Common.Utils;
-import SkipBo.Common.Player;
+import SkipBo.Common.Player_Info;
 import SkipBo.Common.GameEvent;
 import SkipBo.Common.ServerToClient.ServerPayload;
 
@@ -24,9 +24,22 @@ public class ClientsServerHandler {
     }
 
 
-    public ServerPayload sendPlayerAndWaitForGameStart(Player player) {
-        sendObject(player);
-        return getServerPayload();
+    public boolean initialiseHandshake(Player_Info playerInfo) {
+        sendObject(playerInfo);
+        ServerPayload gameStartPayload = getServerPayload();
+        if (gameStartPayload != null  && gameStartPayload.gameEvent() == GameEvent.HANDSHAKE_SUCCESS) return true;
+        else return false;
+    }
+
+
+
+
+
+    public ServerPayload getGameStart(){
+        ServerPayload gameStartPayload = getServerPayload();
+        if (gameStartPayload != null  && gameStartPayload.gameEvent() == GameEvent.GAME_STARTED) return gameStartPayload;
+        clientController.killEverything(GameEvent.HANDSHAKE_FAILED);
+        throw new RuntimeException();
     }
 
 
@@ -44,19 +57,23 @@ public class ClientsServerHandler {
 
 
     private ServerPayload getServerPayload(){
+        Object incomingObject = getObjectFromServer();
+        if (incomingObject instanceof ServerPayload serverPayload) return serverPayload;
+        else clientController.killEverything(GameEvent.INVALID_PAYLOAD);
+        throw new RuntimeException();
+    }
+
+    private Object getObjectFromServer() {
         try {
             Object incomingObject = objectIn.readObject();
             Utils.debugPrint("Received " + incomingObject);
-            if (incomingObject instanceof ServerPayload serverPayload) return serverPayload;
-            throw new RuntimeException("Unrecognised payload");
+            return incomingObject;
         }
         catch (IOException e) {
-            clientController.handleGameEndingEvent(GameEvent.SERVER_DISCONNECTED);
+            clientController.killEverything(GameEvent.SERVER_DISCONNECTED);
         }
-        catch (ClassNotFoundException e) {
-            clientController.handleGameEndingEvent(GameEvent.UNEXPECTED_PAYLOAD);
-        }
-        return null;
+        catch (ClassNotFoundException ignored) {}
+        throw new RuntimeException();
     }
 
     public void sendObject(Object object) {
@@ -67,7 +84,7 @@ public class ClientsServerHandler {
             Utils.debugPrint("Sent " + object);
         }
         catch (IOException e) {
-            clientController.handleGameEndingEvent(GameEvent.SERVER_DISCONNECTED);
+            clientController.killEverything(GameEvent.SERVER_DISCONNECTED);
         }
     }
 }

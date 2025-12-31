@@ -1,11 +1,13 @@
 package SkipBo.Client.Player;
 
+import SkipBo.Client.ClientController;
 import SkipBo.Client.ClientModel;
 import SkipBo.Client.ClientModelObserver;
 import SkipBo.Common.ANSI;
-import SkipBo.Common.Player;
+import SkipBo.Common.Player_Info;
 import SkipBo.Common.GameEvent;
 import SkipBo.Common.ClientToServer.PlayerMoveType;
+import SkipBo.Common.Utils;
 
 import java.io.PrintStream;
 import java.util.ArrayList;
@@ -15,10 +17,19 @@ import java.util.stream.Collectors;
 public class PlayerView implements ClientModelObserver {
 
     private static final PrintStream out = System.out;
+    private final ClientController clientController;
     private ClientModel m;
+
+    public PlayerView(ClientController clientController) {
+        this.clientController = clientController;
+    }
 
     public void printNewGameEvent(GameEvent gameEvent) {
         switch (gameEvent) {
+            case LOBBY_JOINED -> {
+                printMenu();
+                printUserPrompt();
+            }
             case GAME_STARTED -> {
                 printGameStartAndPlayOrder();
                 printGameStateNoMenu();
@@ -34,7 +45,7 @@ public class PlayerView implements ClientModelObserver {
             }
             case YOUR_TURN -> {
                 printGameStateNoMenu();
-                printServerMessage("It is your turn, %s!".formatted(m.playerYou.name));
+                printServerMessage("It is your turn, %s!".formatted(m.playerInfoYou.name));
                 printUserPrompt();
             }
             case OPPONENT_TURN -> {
@@ -45,8 +56,8 @@ public class PlayerView implements ClientModelObserver {
             }
 
             case GAME_OVER -> {
-                Player winningPlayer = m.playerList.get(m.winningPlayerIndex);
-                printServerMessage("GAME OVER\nCongratulations! Player %s has won with a winning score of %d!\n".formatted(winningPlayer.name, m.winningScore));
+                Player_Info winningPlayerInfo = m.playerInfoList.get(m.winningPlayerIndex);
+                printServerMessage("GAME OVER\nCongratulations! Player %s has won with a winning score of %d!\n".formatted(winningPlayerInfo.name, m.winningScore));
             }
             default -> {
                 GameEvent.Type eventType = gameEvent.getEventType();
@@ -59,6 +70,9 @@ public class PlayerView implements ClientModelObserver {
                     }
                     case GAME_ENDING_EVENT -> {
                         printNetworkError(gameEvent);
+                    }
+                    case LOBBY -> {
+                        printUserPrompt();
                     }
                     default -> throw new RuntimeException("Invalid event type passed");
 
@@ -98,7 +112,7 @@ public class PlayerView implements ClientModelObserver {
 
 
     public void printMenu() {
-        out.println(PlayerMoveType.getMenu());
+        out.println(PlayerMoveType.getMenu(clientController.getCurrentScope()));
     }
 
 
@@ -108,7 +122,7 @@ public class PlayerView implements ClientModelObserver {
     }
 
     public void printUserPrompt() {
-        printInputMessage("\nEnter move and arguments (e.g. discard 1 2)\n>>>");
+        printInputMessage("\nEnter move and arguments (e.g. discard 1%s2)\n>>>".formatted(Utils.delimiter));
     }
 
 
@@ -156,9 +170,9 @@ public class PlayerView implements ClientModelObserver {
     }
 
     private void printGameStartAndPlayOrder() {
-        String gameStartMessage = "Game has started with %d players!\n".formatted(m.playerList.size());
-        Collections.rotate(new ArrayList<>(m.playerList), -m.startingPlayerIndex);
-        gameStartMessage += "Play order: %s\n".formatted(m.playerList.stream().map(p->p.name).collect(Collectors.joining(" -> ")));
+        String gameStartMessage = "Game has started with %d players!\n".formatted(m.playerInfoList.size());
+        Collections.rotate(new ArrayList<>(m.playerInfoList), -m.startingPlayerIndex);
+        gameStartMessage += "Play order: %s\n".formatted(m.playerInfoList.stream().map(p->p.name).collect(Collectors.joining(" -> ")));
         printServerMessage(gameStartMessage);
     }
 

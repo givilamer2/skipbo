@@ -1,6 +1,7 @@
 package SkipBo.Client;
 
-import SkipBo.Common.Player;
+import SkipBo.Common.ClientToServer.PlayerMoveType;
+import SkipBo.Common.Player_Info;
 import SkipBo.Common.ServerToClient.PlayerTurnInfo;
 
 import java.util.ArrayList;
@@ -9,11 +10,16 @@ import java.util.UUID;
 
 public class ClientModel {
 
+
+
+
+
+
     //set on client bootup
-    public final Player playerYou;
+    public final Player_Info playerInfoYou;
 
 
-    public List<Player> playerList;
+    public List<Player_Info> playerInfoList;
 
     public List<Integer> yourHand;
     public List<Integer> playersVisibleStockPileCards;
@@ -49,19 +55,22 @@ public class ClientModel {
 
         }
     }
-    public ClientModel(Player playerYou) {
-        this.playerYou = playerYou;
+    public ClientModel(Player_Info playerInfoYou) {
+        this.playerInfoYou = playerInfoYou;
     }
+
+
+
 
 
 
     public void updateState(PlayerTurnInfo playerTurnInfo){
         //unwraps playerTurnInfo and force updates everything
         playerNames = new ArrayList<>();
-        for (int playerIndex = 0; playerIndex < playerTurnInfo.playerList.size(); playerIndex++) {
-            Player player = playerTurnInfo.playerList.get(playerIndex);
-            if (player.playerID.equals(playerYou.playerID)) yourPlayerIndex = playerIndex;
-            playerNames.add(player.name);
+        for (int playerIndex = 0; playerIndex < playerTurnInfo.playerInfoList.size(); playerIndex++) {
+            Player_Info playerInfo = playerTurnInfo.playerInfoList.get(playerIndex);
+            if (playerInfo.playerID.equals(playerInfoYou.playerID)) yourPlayerIndex = playerIndex;
+            playerNames.add(playerInfo.name);
 
         }
         numOfPlayers = playerNames.size();
@@ -72,7 +81,7 @@ public class ClientModel {
 
         buildingPiles  = playerTurnInfo.buildingPiles;
         playersDiscardPiles  = playerTurnInfo.discardPiles;
-        playerList  = playerTurnInfo.playerList;
+        playerInfoList = playerTurnInfo.playerInfoList;
         currentPlayerIndex  = playerTurnInfo.currentPlayerIndex;
         startingPlayerIndex = playerTurnInfo.startingPlayerIndex;
 

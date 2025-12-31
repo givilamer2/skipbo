@@ -1,8 +1,9 @@
 package SkipBo.Server;
 
 import SkipBo.Common.ClientToServer.ClientPayload;
+import SkipBo.Common.ServerToClient.GameEventWrapper;
 import SkipBo.Common.Utils;
-import SkipBo.Common.Player;
+import SkipBo.Common.Player_Info;
 import SkipBo.Common.GameEvent;
 import SkipBo.Common.ServerToClient.ServerPayload;
 
@@ -14,22 +15,24 @@ public class ServersClientHandler {
 
 
     private final BlockingQueue<ServerPayload> outQueue = new LinkedBlockingQueue<>();
-    private final ExecutorService es = Executors.newFixedThreadPool(2);
+
 
     private final Socket clientConn;
     private final ObjectOutputStream objectOut;
     private final ObjectInputStream objectIn;
-    private final Player player;
+    private  Player_Info playerInfo;
 
-    private ServerGameController serverGameController;
+    private ClientPayloadHandler clientPayloadHandler;
+
+    private ExecutorService es;
+    private ExecutorCompletionService <GameEventWrapper> ecs;
 
 
 
-    public ServersClientHandler(Socket clientConn) throws IOException, ClassNotFoundException {
+    public ServersClientHandler(Socket clientConn) throws IOException {
         this.clientConn = clientConn;
         this.objectOut = new ObjectOutputStream(clientConn.getOutputStream());
         this.objectIn = new ObjectInputStream(clientConn.getInputStream());
-        this.player = getPlayerInfoFromHandshake();
     }
 
 
@@ -37,71 +40,80 @@ public class ServersClientHandler {
         outQueue.add(serverPayload);
     }
 
-    public Player getPlayer() {
-        return player;
+    public Player_Info getPlayerInfo() {
+        return playerInfo;
     }
 
-    public GameEvent startServerHandler (ServerGameController serverGameController) {
-        this.serverGameController = serverGameController;
-        ExecutorCompletionService <GameEvent> ecs = new ExecutorCompletionService<>(es);
-        Future<GameEvent> firstGameEventErrorFuture;
-        GameEvent firstGameEventError;
+    public void shutdownServerHandlerButLeaveConnectionOpen(){
+        GameEventWrapper poisonPill = new GameEventWrapper(GameEvent.POISON_PILL);
+        es.submit(() -> poisonPill);
+        es.shutdownNow();
+    }
+
+
+    public GameEventWrapper startServerHandler (ClientPayloadHandler clientPayloadHandler) {
+        es = Executors.newFixedThreadPool(2);
+        ecs = new ExecutorCompletionService<>(es);
+        this.clientPayloadHandler =  clientPayloadHandler;
         try {
-            ecs.submit(this::serverPayloadOutThread); //doesnt matter
-            ecs.submit(this::clientPayloadInThread); // doesnt matter
-             //blocks until the first problematic game event thrown
-            firstGameEventErrorFuture = ecs.take();
-            //blocks until the first problematic game event thrown
-            firstGameEventError = firstGameEventErrorFuture.get();
-            return firstGameEventError; //only returns if this connection is the problem causing one
+            ecs.submit(this::serverPayloadOutThread);
+            ecs.submit(this::clientPayloadInThread);
+            GameEventWrapper firstGameEventErrorWrapper = ecs.take().get();  //blocks until the first problematic game event thrown
+            if (firstGameEventErrorWrapper.gameEvent() == GameEvent.POISON_PILL)  return gameEventWrapperMaker(GameEvent.HANDED_OFF_TO_GAME_CONTROLLER);
+            else return firstGameEventErrorWrapper; //only returns if this connection is the problem causing one
         }
         catch (InterruptedException e) {//only called when terminated because of others (above or laterally)
             es.shutdownNow();
+            return gameEventWrapperMaker(GameEvent.CLIENT_TERMINATED_BY_OTHERS);
         }
         catch (ExecutionException e) {
             //all checked exceptions are caught and converted into game events so this should never happen
             throw new RuntimeException(e);
         }
-        return GameEvent.CLIENT_TERMINATED_BY_OTHERS;
     }
 
 
-    private GameEvent serverPayloadOutThread()  {
+    /**
+     * this connects to its internal sendQueue only
+     */
+    private GameEventWrapper serverPayloadOutThread()  {
         while (true) {
             try {
                 ServerPayload outServerPayload = outQueue.take();
                 sendObjectOut(outServerPayload);
             }
             catch (InterruptedException e) {
-                closeConnection();
                 Thread.currentThread().interrupt();
             }
             catch (IOException e) {
-                return GameEvent.CLIENT_DISCONNECTED;
+                return gameEventWrapperMaker(GameEvent.CLIENT_DISCONNECTED);
             }
         }
     }
 
-    private GameEvent clientPayloadInThread()  {
+    private GameEventWrapper clientPayloadInThread()  {
         while (true) {
             try {
                 Object incomingObject = getIncomingObject();
                 if (incomingObject instanceof ClientPayload clientPayload) {
-                    serverGameController.handleIncomingClientPayload(clientPayload);
+                    clientPayloadHandler.handleIncomingClientPayload(clientPayload);
                 }
                 else {
-                    return GameEvent.UNEXPECTED_PAYLOAD;
+                    return gameEventWrapperMaker(GameEvent.INVALID_PAYLOAD);
                 }
             }
             catch (IOException e) {
-                closeConnection();
-                return GameEvent.CLIENT_DISCONNECTED;
+                return gameEventWrapperMaker(GameEvent.CLIENT_DISCONNECTED);
             }
             catch (ClassNotFoundException e) {
-                return GameEvent.UNEXPECTED_PAYLOAD;
+                return gameEventWrapperMaker(GameEvent.INVALID_PAYLOAD);
             }
 
         }
+    }
+
+    private GameEventWrapper gameEventWrapperMaker(GameEvent gameEvent) {
+        return new GameEventWrapper(gameEvent, playerInfo);
     }
 
 
@@ -122,20 +134,27 @@ public class ServersClientHandler {
 
 
 
+    public void performHandshake() throws IOException, ClassNotFoundException {
+        this.playerInfo = getPlayerInfoFromHandShake();
+        sendObjectOut(new ServerPayload(GameEvent.HANDSHAKE_SUCCESS));
+    }
 
-    public Player getPlayerInfoFromHandshake() throws IOException, ClassNotFoundException { //pre-game method
+
+
+    private Player_Info getPlayerInfoFromHandShake() throws IOException, ClassNotFoundException { //pre-game method
         Object firstIncomingObj =  getIncomingObject();
-        if (firstIncomingObj instanceof Player player) {
-            return player;
+        if (firstIncomingObj instanceof Player_Info playerInfo) {
+            return playerInfo;
         }
         throw new ClassNotFoundException("Player not sent");
     }
 
 
-    private void closeConnection() {
+    public void disconnectPermanently() {
         try {
             clientConn.close();
         }
         catch (IOException ignored) {}
     }
+
 }

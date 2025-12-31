@@ -10,11 +10,20 @@ import java.util.concurrent.TimeUnit;
 public class ClientListener {
 
 
+    private final String serverAddress;
+    private final int port;
+    private final int reconnectInterval;
 
     private static final PrintStream out = System.out;
 
+    public ClientListener(String serverAddress, int port, int reconnectInterval) {
+        this.serverAddress = serverAddress;
+        this.port = port;
+        this.reconnectInterval = reconnectInterval;
+    }
 
-    public static Socket getServerConn(String serverAddress, int port, int reconnectInterval) {
+
+    public Socket getServerConn() {
         Socket server_conn;
         while (true) {
             try {

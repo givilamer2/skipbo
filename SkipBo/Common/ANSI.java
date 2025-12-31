@@ -8,4 +8,5 @@ public interface ANSI {
     String BLUE   = "\u001B[34m";
     String PINK   = "\u001b[38;5;201m";
     String PENCIL   = "\u001b[38;2;253;182;0m";
+    String AQUA = "\u001b[38;2;145;231;255m";
 }

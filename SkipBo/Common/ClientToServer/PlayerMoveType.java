@@ -1,38 +1,67 @@
 package SkipBo.Common.ClientToServer;
 
-public enum PlayerMoveType {
-    PLAY_FROM_HAND ("play", "[card value in hand] [building pile index]",2, false),
-    PLAY_FROM_DISCARD_PILE("playd", "[discard pile index] [building pile index]",2, false),
-    PLAY_FROM_STOCK_PILE ("plays","[building pile index] (play stockpile's top card)",1, false),
-    DISCARD ("discard", "[card value in hand] [discard pile index]" ,2, false),
-    PRINT_MENU ("menu", "(print menu only)", 0, true),
-    PRINT_GAME ("game", "(print game state only)", 0, true),
-    CHAT ("c", "[chat message]", -1, false, String.class);
+import SkipBo.Common.ANSI;
+import SkipBo.Common.Utils;
 
+public enum PlayerMoveType {
+    PLAY_FROM_HAND ("play", "[card value in hand] [building pile index]",2),
+    PLAY_FROM_DISCARD_PILE("playd", "[discard pile index] [building pile index]",2),
+    PLAY_FROM_STOCK_PILE ("plays","[building pile index] (play stockpile's top card)",1),
+    DISCARD ("discard", "[card value in hand] [discard pile index]" ,2),
+
+    PRINT_GAME ("game", "(print game state)", 0, String.class, Scope.IN_GAME, true), //0 forces 0 arguments
+
+
+
+    PLAYERS("players", "(shows all waiting players in lobby)", 0, String.class, Scope.LOBBY, false),
+    HOST_GAME ("host", "[playerName 1] [playerName2] [playerName3]...", -1, String.class, Scope.LOBBY, false),
+
+    CHAT ("chat", "[chat message]", -1, String.class, Scope.ALL, false), //-1 means infinite arguments allowed after command
+    PRINT_MENU ("menu", "(print menu)", 0, String.class ,Scope.ALL, true),
+    ;
+    public final String commandText;
     public final String explanation;
     public final int noOfArgs;
-    public final String commandText;
-    public final boolean localOnly;
     public final Class<?> argumentType;
+    public final Scope scope;
+    public final boolean is_client_side;
+
+    public enum Scope {
+        IN_GAME,
+        LOBBY,
+        ALL,
+    }
 
 
+    public boolean isValidInThisScope(Scope scope) {
+        return switch (this.scope) {
+            case IN_GAME, LOBBY -> this.scope == scope;
+            case ALL -> true;
+        };
+    }
 
-    PlayerMoveType(String commandText, String explanation, int noOfArgs, boolean localOnly, Class<?> argumentType){
+    public Scope getScope() {
+        return scope;
+    }
+
+    PlayerMoveType(String commandText, String explanation, int noOfArgs, Class<?> argumentType, Scope scope, boolean is_client_side){
         this.explanation = explanation;
         this.noOfArgs = noOfArgs;
         this.commandText = commandText;
-        this.localOnly = localOnly;
+        this.scope = scope;
         this.argumentType = argumentType;
+        this.is_client_side = is_client_side;
     }
 
 
 
-    PlayerMoveType(String commandText, String explanation, int noOfArgs, boolean localOnly){
+    PlayerMoveType(String commandText, String explanation, int noOfArgs){
+        this.commandText = commandText;
         this.explanation = explanation;
         this.noOfArgs = noOfArgs;
-        this.commandText = commandText;
-        this.localOnly = localOnly;
         this.argumentType = Integer.class;
+        this.scope = Scope.IN_GAME;
+        this.is_client_side = false;
     }
 
     public static PlayerMoveType toMove(String move) throws IllegalArgumentException{
@@ -47,16 +76,18 @@ public enum PlayerMoveType {
         return commandText;
     }
     
-    public static String getMenu() {
-        StringBuilder stringBuilder = new StringBuilder("\nAvailable Moves:");
+    public static String getMenu(Scope scope) {
+        StringBuilder stringBuilder = new StringBuilder("\nAvailable Commands (Args seperated by [%s]):".formatted(Utils.delimiter));
         for (PlayerMoveType playerMoveType : PlayerMoveType.values()) {
-            stringBuilder.append("\n-> %s %s".formatted(playerMoveType.commandText, playerMoveType.explanation));
+            if ( playerMoveType.isValidInThisScope(scope)) {
+                stringBuilder.append("\n-> %s %s".formatted(ANSI.BLUE +playerMoveType.commandText + ANSI.RESET, playerMoveType.explanation));
+            }
         }
         return stringBuilder.toString();
     }
 
-    public boolean isLocalOnly() {
-        return localOnly;
+    public boolean isClientSide() {
+        return is_client_side;
     }
 
 }

@@ -1,7 +1,7 @@
 package SkipBo.Server;
 
 import SkipBo.Common.GameEvent;
-import SkipBo.Common.Player;
+import SkipBo.Common.Player_Info;
 import SkipBo.Common.ClientToServer.PlayerMove;
 import SkipBo.Common.ClientToServer.PlayerMoveType;
 import SkipBo.Common.ServerToClient.GameEventWrapper;
@@ -13,12 +13,12 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadLocalRandom;
 
 
-public class SkipBo {
+public class SkipBoModel {
 
     // constants based on skip-bo rules
     private static final int INITIAL_CORRECT_DRAW_PILE_SIZE = 162;
-    private static final int MAX_PLAYERS = 6;
-    private static final int MIN_PLAYERS = 2;
+    public static final int MAX_PLAYERS = 6;
+    public static final int MIN_PLAYERS = 2;
     private static final int MAX_DRAW = 5;
     private static final int BUILDING_PILES_COUNT = 4;
     private static final int DISCARD_PILES_COUNT = 4;
@@ -64,7 +64,7 @@ public class SkipBo {
     private final int noOfCardsDealt;
     public final int numOfPlayers;
     public final int startingPlayerIndex;
-    public final List<Player> playerList;
+    public final List<Player_Info> playerInfoList;
 
 
 
@@ -95,13 +95,13 @@ public class SkipBo {
     /**
      * @requires need to set observers manually afterwards
      */
-    public SkipBo(List<Player> playerList) {
+    public SkipBoModel(List<Player_Info> playerInfoList) {
         //non-game stuff
-        this.gameID = Utils.generateUUID(playerList.toString());
+        this.gameID = Utils.generateUUID(playerInfoList.toString());
 
         //game stuff
-        this.numOfPlayers = playerList.size();
-        this.playerList = playerList;
+        this.numOfPlayers = playerInfoList.size();
+        this.playerInfoList = playerInfoList;
 
 
         if (!(numOfPlayers <= MAX_PLAYERS & numOfPlayers >= MIN_PLAYERS)) {
@@ -117,21 +117,21 @@ public class SkipBo {
         }
     }
 
-    private void notifyObservers(GameEvent gameEvent, Player player) {
+    private void notifyObservers(GameEvent gameEvent, Player_Info playerInfo) {
         for (ServerModelObserver observer : observers) {
-            observer.onEvent(this, new GameEventWrapper(gameEvent, player));
+            observer.onEvent(this, new GameEventWrapper(gameEvent, playerInfo));
         }
     }
 
     private void notifyObservers(GameEvent gameEvent) {
-        Player currentPlayer = playerList.get(currentPlayerIndex);
+        Player_Info currentPlayerInfo = playerInfoList.get(currentPlayerIndex);
         for (ServerModelObserver observer : observers) {
-            observer.onEvent(this, new GameEventWrapper(gameEvent, currentPlayer));
+            observer.onEvent(this, new GameEventWrapper(gameEvent, currentPlayerInfo));
         }
     }
 
 
-    public GameEvent startGame() {
+    public GameEventWrapper startGame() {
 
         drawPile  = new ArrayList<>();
         stockPiles = new ArrayList<>();
@@ -221,7 +221,7 @@ public class SkipBo {
             List<Integer> currentPlayerHand = playerHands.get(currentPlayerIndex);
             List<Integer> currentPlayerStockPile = stockPiles.get(currentPlayerIndex);
 
-            Player currentPlayer = playerList.get(currentPlayerIndex);
+            Player_Info currentPlayerInfo = playerInfoList.get(currentPlayerIndex);
 
 
             //refreshes top cards after every move
@@ -229,7 +229,7 @@ public class SkipBo {
             //refill hand before the start of every turn
             boolean successfullyRefilledAtLeast1Card = refillHand(currentPlayerHand, drawPile);
             if (!successfullyRefilledAtLeast1Card) {
-                return GameEvent.EMPTY_DRAWPILE_AND_HAND_BOT_TRIGGERED_GAME_OVER;
+                return new GameEventWrapper(GameEvent.EMPTY_DRAWPILE_AND_HAND_BOT_TRIGGERED_GAME_OVER);
             }
 
             currentTurn:
@@ -238,7 +238,7 @@ public class SkipBo {
                 notifyObservers(GameEvent.TURN_STARTED);
                 //execute move
                 try  {
-                    PlayerMove playerMove = getPlayerMoveFromTheRightPlayer(currentPlayer);
+                    PlayerMove playerMove = getPlayerMoveFromTheRightPlayer(currentPlayerInfo);
                     PlayerMoveType playerMoveType = playerMove.playerMoveType();
                     List<Integer> playerMoveArgList = playerMove.arguments();
                     switch (playerMoveType) {
@@ -395,7 +395,7 @@ public class SkipBo {
         }
 
         notifyObservers(GameEvent.GAME_OVER);
-        return GameEvent.GAME_OVER;
+        return new GameEventWrapper(GameEvent.GAME_OVER);
 
     }
 
@@ -405,15 +405,15 @@ public class SkipBo {
         }
     }
 
-    private PlayerMove getPlayerMoveFromTheRightPlayer(Player currentPlayer) throws InterruptedException {
+    private PlayerMove getPlayerMoveFromTheRightPlayer(Player_Info currentPlayerInfo) throws InterruptedException {
         PlayerMove playerMove;
         while (true) {
             playerMove =  incomingPlayerMoveQueue.take();
             UUID incomingPlayerID = playerMove.PlayerID();
-            if (!incomingPlayerID.equals(currentPlayer.playerID)) {
-                for (Player badPlayer : playerList) {
-                    if (badPlayer.playerID.equals(incomingPlayerID)){
-                        notifyObservers(GameEvent.NOT_YOUR_TURN, badPlayer);
+            if (!incomingPlayerID.equals(currentPlayerInfo.playerID)) {
+                for (Player_Info badPlayerInfo : playerInfoList) {
+                    if (badPlayerInfo.playerID.equals(incomingPlayerID)){
+                        notifyObservers(GameEvent.NOT_YOUR_TURN, badPlayerInfo);
                     }
                 }
             }else {break;}

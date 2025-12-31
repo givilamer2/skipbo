@@ -1,15 +1,35 @@
 package SkipBo.Common;
 
+import SkipBo.Client.Player.InvalidSyntaxException;
+import SkipBo.Client.Player.SyntaxValidationError;
+
 import java.io.Serializable;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
-public class Player implements Serializable {
+public class Player_Info implements Serializable {
     public final String name;
     public final UUID playerID;
     public final boolean isComputer;
 
+    public Player_Info(UUID playerID) {
+        this.name = null;
+        this.playerID = playerID;
+        this.isComputer = false;
+    }
+
+    public String getCleanName(){
+        return name.replaceAll("\u001B\\[[;\\d]*m", "");
+    }
+
+    private static String formatHumanName(String name) {
+        return ANSI.PENCIL + name + ANSI.RESET;
+    }
+
+    private static String generateBotName() {
+        return ANSI.PINK + "BOT_" + generateRandomName() + ANSI.RESET;
+    }
 
     private static String generateRandomName() {
         final String[] ADJECTIVES = {
@@ -32,22 +52,28 @@ public class Player implements Serializable {
     }
 
 
-    public Player() {
-        this(generateRandomName());
+    public Player_Info() {
+        this.name = formatHumanName(generateRandomName());
+        this.playerID = Utils.generateUUID(name);
+        this.isComputer = false;
     }
 
-    public Player(String name) {
-        this.name = ANSI.PENCIL+name+ANSI.RESET;
+    public Player_Info(String name) {
+        if (name.contains(" ")) {
+            throw new RuntimeException(SyntaxValidationError.NAME_NO_SPACES.errorMessage);
+        }
+        this.name = formatHumanName(name);
         this.playerID = Utils.generateUUID(name);
         this.isComputer = false;
     }
 
 
+
     @Override
     public boolean equals(Object object) {
         if (object == null || getClass() != object.getClass()) return false;
-        Player player = (Player) object;
-        return Objects.equals(playerID, player.playerID);
+        Player_Info playerInfo = (Player_Info) object;
+        return Objects.equals(playerID, playerInfo.playerID);
     }
 
     @Override
@@ -60,11 +86,13 @@ public class Player implements Serializable {
     }
 
 
-    public Player(boolean isComputer) {
-        this.name = ANSI.PINK+"BOT_"+generateRandomName() +ANSI.RESET;
+    public Player_Info(boolean isComputer) {
+        this.name = generateBotName();
         this.isComputer = isComputer;
         this.playerID = Utils.generateUUID(name);
     }
+
+
 
     @Override
     public String toString() {

@@ -5,8 +5,26 @@ public enum GameEvent {
     TURN_STARTED (Type.INTERNAL_SERVER_ONLY),
     MOVE_MADE (Type.INTERNAL_SERVER_ONLY),
     CLIENT_TERMINATED_BY_OTHERS (Type.INTERNAL_SERVER_ONLY),
+    POISON_PILL (Type.INTERNAL_SERVER_ONLY),
+    HANDED_OFF_TO_GAME_CONTROLLER (Type.INTERNAL_SERVER_ONLY),
 
     //server -> client codes below
+    //initial connection
+    HANDSHAKE_SUCCESS,
+
+
+    //universal events
+    CHAT_FROM_OTHERS,
+    CHAT_FROM_YOU,
+
+    //lobby only events
+    LOBBY_INFO(Type.LOBBY),
+    LOBBY_JOINED(Type.LOBBY),
+    LOBBY_COMMAND_ERROR(Type.LOBBY),
+
+
+
+    //in game only events
 
     GAME_STARTED (Type.GAME_STATE_UPDATED),
     OPPONENT_MOVED (Type.GAME_STATE_UPDATED),
@@ -21,8 +39,7 @@ public enum GameEvent {
     REFILLING_HAND,
     DRAW_PILE_EMPTY,
 
-    CHAT_FROM_OTHERS,
-    CHAT_FROM_YOU,
+
 
     //invalid moves
     INDEX_OUT_OF_BOUNDS(Type.INVALID_MOVE),
@@ -36,9 +53,11 @@ public enum GameEvent {
     CLIENT_DISCONNECTED(Type.GAME_ENDING_EVENT),
     SERVER_DISCONNECTED(Type.GAME_ENDING_EVENT),
     HANDSHAKE_FAILED(Type.GAME_ENDING_EVENT),
-    UNEXPECTED_PAYLOAD(Type.GAME_ENDING_EVENT),
+    INVALID_PAYLOAD(Type.GAME_ENDING_EVENT),
     EMPTY_DRAWPILE_AND_HAND_BOT_TRIGGERED_GAME_OVER(Type.GAME_ENDING_EVENT),
-    SERVER_INTERNAL_ERROR(Type.GAME_ENDING_EVENT);
+    SERVER_INTERNAL_ERROR(Type.GAME_ENDING_EVENT),
+
+    ;
 
 
 
@@ -58,6 +77,7 @@ public enum GameEvent {
         INVALID_MOVE,
         GAME_NOTIFICATION,
         GAME_ENDING_EVENT,
+        LOBBY,
     }
 
     private final Type type;

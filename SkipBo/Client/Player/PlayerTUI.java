@@ -6,28 +6,31 @@ import SkipBo.Client.ClientModelObserver;
 import SkipBo.Client.SkipBoPlayer;
 import SkipBo.Common.ClientToServer.PlayerMove;
 import SkipBo.Common.ClientToServer.PlayerMoveType;
-import SkipBo.Common.Player;
+import SkipBo.Common.Player_Info;
 import SkipBo.Common.GameEvent;
+import SkipBo.Common.Utils;
 
 import java.io.*;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Scanner;
 
 public class PlayerTUI  implements SkipBoPlayer, ClientModelObserver {
 
-    private final PlayerView playerView = new PlayerView();
+    private final PlayerView playerView;
     private final ClientController clientController;
-    private final Player playerYou;
+    private final Player_Info playerInfoYou;
     private final BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(System.in));
+
+
 
     public PlayerTUI(ClientController clientController, boolean skipName) {
         this.clientController = clientController;
+        this.playerView = new PlayerView(clientController);
         if (skipName) {
-            this.playerYou = new Player();
+            this.playerInfoYou = new Player_Info();
         }
         else {
-            this.playerYou = getPlayerInformation();
+            this.playerInfoYou = new Player_Info(getPlayerName());
         }
     }
 
@@ -57,7 +60,7 @@ public class PlayerTUI  implements SkipBoPlayer, ClientModelObserver {
             }
             PlayerMoveType playerMoveType = playerMove.playerMoveType();
 
-            if (playerMoveType.isLocalOnly()) {
+            if (playerMoveType.isClientSide()) {
                 switch (playerMoveType) {
                     case PRINT_MENU -> {
                         playerView.printMenu();
@@ -89,18 +92,28 @@ public class PlayerTUI  implements SkipBoPlayer, ClientModelObserver {
     }
 
     @Override
-    public Player getPlayer() {
-        return playerYou;
+    public Player_Info getPlayer() {
+        return playerInfoYou;
     }
 
-    private Player getPlayerInformation() {
-        Scanner sc = new Scanner(System.in);
-        playerView.printInputMessage("Enter Player name: ");
-        String playerName = sc.nextLine();
-        if (playerName.isBlank()) {
-            return new Player();
+    private String getPlayerName() {
+        while (true) {
+            playerView.printInputMessage("Enter Player name: ");
+            try {
+                String playerName = bufferedReader.readLine();
+                if (playerName.contains(Utils.delimiter)) {
+                    playerView.printInputMessage("Name cannot contain this character:[%s]".formatted(Utils.delimiter));
+                }
+                else {
+                    return playerName;
+                }
+            }
+            catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+
         }
-        return new Player(playerName);
+
     }
 
 
@@ -109,14 +122,22 @@ public class PlayerTUI  implements SkipBoPlayer, ClientModelObserver {
         if (input.isBlank()) {
             throw new InvalidSyntaxException(SyntaxValidationError.BLANK_INPUT);
         }
-        List<String> input_args = new ArrayList<>(List.of(input.split(" ")));
-        String command = input_args.remove(0).toLowerCase();
+        List<String> input_args = new ArrayList<>(List.of(input.split(Utils.delimiter)));
+        String command = input_args.removeFirst().toLowerCase();
+
+        //validate command
         PlayerMoveType playerMoveType;
         try {
             playerMoveType = PlayerMoveType.toMove(command);
         }
         catch (IllegalArgumentException e) {
             throw new InvalidSyntaxException(SyntaxValidationError.INVALID_COMMAND);
+        }
+
+
+        //validate scope
+        if (!playerMoveType.isValidInThisScope(clientController.getCurrentScope())){
+            throw new InvalidSyntaxException(SyntaxValidationError.INVALID_SCOPE);
         }
 
 
@@ -150,7 +171,7 @@ public class PlayerTUI  implements SkipBoPlayer, ClientModelObserver {
             }
         }
 
-        return new PlayerMove(playerYou.playerID, playerMoveType, argsList);
+        return new PlayerMove(playerInfoYou.playerID, playerMoveType, argsList);
 
 
 
@@ -162,10 +183,11 @@ public class PlayerTUI  implements SkipBoPlayer, ClientModelObserver {
         playerView.printServerMessage("\nServer: " + message + "\n");
     }
 
-    public void shutDown(GameEvent gameEvent) {
+    public void handleShutDown(GameEvent gameEvent) {
         playerView.printNetworkError(gameEvent);
         System.exit(0);
     }
+
 
 
 }

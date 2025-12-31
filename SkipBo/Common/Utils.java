@@ -5,6 +5,7 @@ import java.util.UUID;
 
 public class Utils {
     public static final boolean debug = false;
+    public static final String delimiter = " ";
 
     public static void debugPrint(String msg) {
         if (debug) {

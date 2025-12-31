@@ -24,15 +24,15 @@ public class Client {
     }
 
     public static void startHumanClient(String server_address, int port) throws IOException {
-        Socket server_conn = ClientListener.getServerConn(server_address, port, reconnect_interval_seconds);
-        ClientController clientController = new ClientController(server_conn, true, false);
-        clientController.joinGame();
+        ClientListener clientListener = new ClientListener (server_address, port, reconnect_interval_seconds);
+        ClientController clientController = new ClientController(clientListener, false, false);
+        clientController.start();
     }
 
     public static void startBot(String server_address, int port, int numOfBots) throws IOException {
         for (int i = 0; i < numOfBots; i++) {
-            Socket server_conn = ClientListener.getServerConn(server_address, port, reconnect_interval_seconds);
-            ClientController clientController = new ClientController(server_conn, true, true);
+            ClientListener clientListener = new ClientListener (server_address, port, reconnect_interval_seconds);
+            ClientController clientController = new ClientController(clientListener, true, true);
             clientController.start();
 
         }

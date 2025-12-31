@@ -18,4 +18,8 @@ public record ServerPayload(GameEvent gameEvent, String message, PlayerTurnInfo 
         }
 
     }
+
+    public ServerPayload(GameEvent gameEvent) {
+        this(gameEvent, "", null);
+    }
 }
