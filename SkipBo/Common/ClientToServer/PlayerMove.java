@@ -18,6 +18,11 @@ public record PlayerMove(UUID PlayerID, PlayerMoveType playerMoveType, List argu
 
     @Override
     public String toString() {
-        return playerMoveType + " " +arguments;
+        final StringBuilder sb = new StringBuilder("PlayerMove{");
+        sb.append("PlayerID=").append(PlayerID);
+        sb.append(", playerMoveType=").append(playerMoveType);
+        sb.append(", arguments=").append(arguments);
+        sb.append('}');
+        return sb.toString();
     }
 }

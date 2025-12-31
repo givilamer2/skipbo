@@ -14,7 +14,7 @@ public enum PlayerMoveType {
 
 
     PLAYERS("players", "(shows all waiting players in lobby)", 0, String.class, Scope.LOBBY, false),
-    HOST_GAME ("host", "[playerName 1] [playerName2] [playerName3]...", -1, String.class, Scope.LOBBY, false),
+    HOST_GAME ("grab", "(grab players to start a game) [playerName 1] [playerName2] [playerName3]...", -1, String.class, Scope.LOBBY, false),
 
     CHAT ("chat", "[chat message]", -1, String.class, Scope.ALL, false), //-1 means infinite arguments allowed after command
     PRINT_MENU ("menu", "(print menu)", 0, String.class ,Scope.ALL, true),

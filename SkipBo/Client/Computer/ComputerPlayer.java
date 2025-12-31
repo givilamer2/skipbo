@@ -1,13 +1,10 @@
 package SkipBo.Client.Computer;
 
-import SkipBo.Client.ClientController;
-import SkipBo.Client.ClientModel;
-import SkipBo.Client.ClientModelObserver;
-import SkipBo.Client.SkipBoPlayer;
+import SkipBo.Client.*;
 import SkipBo.Common.ANSI;
 import SkipBo.Common.ClientToServer.PlayerMove;
 import SkipBo.Common.Player_Info;
-import SkipBo.Common.GameEvent;
+import SkipBo.Common.ServerToClient.GameEvent;
 import SkipBo.Common.ClientToServer.PlayerMoveType;
 
 import java.util.Arrays;
@@ -22,12 +19,15 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
     private final ClientController clientController;
     private ClientModel m;
 
-    private static final long MIN_INTERVAL_MS = 5*1000; //min message interval
+    private static long MIN_INTERVAL_MS = 90*1000; //min message interval
     private long lastSentTime = 0;
     private int chat_message_delay_ms = 4000;
 
-    public ComputerPlayer(ClientController clientController) {
+    private final boolean muteMoveMessages;
+
+    public ComputerPlayer(ClientController clientController, boolean muteMoveMessages) {
         this.clientController = clientController;
+        this.muteMoveMessages = muteMoveMessages;
         this.playerInfo = new Player_Info(true);
     }
 
@@ -48,7 +48,6 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
 
     @Override
     public void startPlayer() {
-        System.out.println(playerInfo.name + " started");
     }
 
     @Override
@@ -88,7 +87,11 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
                     if (chosenDiscardPileIndex == -1) chosenDiscardPileIndex = 0;
                     var args = Arrays.asList(highestCardValue, chosenDiscardPileIndex);
                     PlayerMove playerMove = new PlayerMove(m.playerInfoYou.playerID, PlayerMoveType.DISCARD, args);
-                    botPrint(String.valueOf(playerMove));
+
+
+                    if (!muteMoveMessages)
+                        botPrint(String.valueOf(playerMove));
+
                     clientController.sendPlayerMove(playerMove);
 
 
@@ -120,6 +123,12 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
 
 
     private void sendRandomMessage() {
+        long now = System.currentTimeMillis();
+        if (now - lastSentTime < MIN_INTERVAL_MS) {
+            // Too soon, skip sending
+            return;
+        }
+        lastSentTime = now;
         try {
             chat_message_delay_ms = 1000;
             TimeUnit.MILLISECONDS.sleep(chat_message_delay_ms);
@@ -133,12 +142,6 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
 
     @Override
     public void handleChatFromOthers(String message) {
-        long now = System.currentTimeMillis();
-        if (now - lastSentTime < MIN_INTERVAL_MS) {
-            // Too soon, skip sending
-            return;
-        }
-        lastSentTime = now;
         sendRandomMessage();
     }
 

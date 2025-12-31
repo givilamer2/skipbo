@@ -5,7 +5,7 @@ import SkipBo.Client.ClientModel;
 import SkipBo.Client.ClientModelObserver;
 import SkipBo.Common.ANSI;
 import SkipBo.Common.Player_Info;
-import SkipBo.Common.GameEvent;
+import SkipBo.Common.ServerToClient.GameEvent;
 import SkipBo.Common.ClientToServer.PlayerMoveType;
 import SkipBo.Common.Utils;
 
@@ -64,11 +64,12 @@ public class PlayerView implements ClientModelObserver {
                 switch (eventType){
                     case INVALID_MOVE -> {
                         printErrorMessage("Server: "+ gameEventToText(gameEvent));
+                        printUserPrompt();
                     }
                     case GAME_NOTIFICATION -> {
                         printServerMessage("\nServer: "+ gameEventToText(gameEvent));
                     }
-                    case GAME_ENDING_EVENT -> {
+                    case GAME_ENDING_ERROR -> {
                         printNetworkError(gameEvent);
                     }
                     case LOBBY -> {

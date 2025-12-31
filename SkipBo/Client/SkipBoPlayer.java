@@ -1,7 +1,7 @@
 package SkipBo.Client;
 
 import SkipBo.Common.Player_Info;
-import SkipBo.Common.GameEvent;
+import SkipBo.Common.ServerToClient.GameEvent;
 
 public interface SkipBoPlayer {
     Player_Info getPlayer();

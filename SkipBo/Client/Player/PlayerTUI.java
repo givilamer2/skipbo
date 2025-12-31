@@ -7,7 +7,7 @@ import SkipBo.Client.SkipBoPlayer;
 import SkipBo.Common.ClientToServer.PlayerMove;
 import SkipBo.Common.ClientToServer.PlayerMoveType;
 import SkipBo.Common.Player_Info;
-import SkipBo.Common.GameEvent;
+import SkipBo.Common.ServerToClient.GameEvent;
 import SkipBo.Common.Utils;
 
 import java.io.*;

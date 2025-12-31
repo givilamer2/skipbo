@@ -92,12 +92,20 @@ public class Player_Info implements Serializable {
         this.playerID = Utils.generateUUID(name);
     }
 
-
-
     @Override
     public String toString() {
-        return name;
+        final StringBuilder sb = new StringBuilder("Player_Info{");
+        sb.append("name='").append(name).append('\'');
+        sb.append(", playerID=").append(playerID);
+        sb.append(", isComputer=").append(isComputer);
+        sb.append('}');
+        return sb.toString();
     }
+
+    //    @Override
+//    public String toString() {
+//        return name;
+//    }
 
 
 

@@ -4,13 +4,17 @@ import java.util.List;
 import java.util.UUID;
 
 public class Utils {
-    public static final boolean debug = false;
+    public static boolean debug = false;
     public static final String delimiter = " ";
 
     public static void debugPrint(String msg) {
         if (debug) {
             System.out.println( ANSI.RED + "DEBUG: " + ANSI.RESET + msg );
         }
+    }
+
+    public static String formatUUID(UUID uuid) {
+        return String.format("%.8s", uuid);
     }
 
     public static UUID generateUUID(String uniqueString) {

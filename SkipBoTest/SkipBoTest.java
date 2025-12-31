@@ -5,14 +5,14 @@ import org.junit.jupiter.api.Test;
 import java.util.Arrays;
 import java.util.List;
 
-import static SkipBo.Server.SkipBoModel.*;
-import SkipBo.Server.SkipBoModel;
+import static SkipBo.Server.SkipBo.*;
+import SkipBo.Server.SkipBo;
 import static org.junit.jupiter.api.Assertions.*;
-class SkipBoModelTest {
+class SkipBoTest {
     
     
-    private final int lowest = SkipBoModel.LOWEST_CARD_VALUE;
-    private final int joker = SkipBoModel.SKIP_BO_VALUE;
+    private final int lowest = SkipBo.LOWEST_CARD_VALUE;
+    private final int joker = SkipBo.SKIP_BO_VALUE;
 
     @Test
     void testGetBuildingPileTopCardSupposedValue() {

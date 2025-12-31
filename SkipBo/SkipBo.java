@@ -9,24 +9,51 @@ public class SkipBo {
     public static void main(String[] args) throws IOException {
 
         if (args.length == 0) {
-            throw new IllegalArgumentException("Usage: server [port] | client <address> <port>");
+            throw new IllegalArgumentException("Usage: server <port> [autostartPlayers]\nclient <address> <port> [name? (true/false)]\nbot <address> <port> <numberOfBots> [mute move messages]");
         }
         String command = args[0].toLowerCase();
         String address = "localhost";
+
         int port = 12345;
+        int autostartPlayers = -1;
+        boolean wantName = false;
         switch (command) {
             case "server" -> {
                 if (args.length == 2) {
                     port = Integer.parseInt(args[1]);
                 }
-                Server.startServer(port);
+                else if (args.length == 3) {
+                    port = Integer.parseInt(args[1]);
+                    autostartPlayers = Integer.parseInt(args[2]);
+                }
+                Server.startServer(port, autostartPlayers);
             }
             case "client" -> {
                 if (args.length == 3) {
                     address = args[1];
                     port = Integer.parseInt(args[2]);
+                }else if (args.length == 4) {
+                    address = args[1];
+                    port = Integer.parseInt(args[2]);
+                    wantName = Boolean.parseBoolean(args[3]);
                 }
-                Client.startHumanClient(address, port);
+                Client.startHumanClient(address, port, !wantName);
+            }
+
+            case "bot" -> {
+                int noOfBots = 1;
+                boolean muteMove = false;
+                if (args.length == 4) {
+                    address = args[1];
+                    port = Integer.parseInt(args[2]);
+                    noOfBots = Integer.parseInt(args[3]);
+                } else if (args.length == 5) {
+                    address = args[1];
+                    port = Integer.parseInt(args[2]);
+                    noOfBots = Integer.parseInt(args[3]);
+                    muteMove = Boolean.parseBoolean(args[4]);
+                }
+                Client.startBot(address, port, noOfBots, muteMove);
             }
 
 

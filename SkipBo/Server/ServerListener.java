@@ -20,7 +20,6 @@ public class ServerListener {
             ServerView.printLobbyMessage("SkipBo.Server started, waiting for clients to connect.");
             while (true){
                 Socket client_conn = ss.accept();
-
                 serverLobbyManager.addNewClientToLobby(client_conn);
             }
 

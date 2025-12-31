@@ -3,7 +3,8 @@ package SkipBo.Server;
 import SkipBo.Common.ClientToServer.ClientPayload;
 import SkipBo.Common.ClientToServer.PlayerMove;
 import SkipBo.Common.ClientToServer.PlayerMoveType;
-import SkipBo.Common.GameEvent;
+import SkipBo.Common.NetworkError;
+import SkipBo.Common.ServerToClient.GameEvent;
 import SkipBo.Common.Player_Info;
 import SkipBo.Common.ServerToClient.GameEventWrapper;
 import SkipBo.Common.ServerToClient.ServerPayload;
@@ -18,17 +19,12 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.*;
 
-public class ServerLobbyManager extends Thread implements ClientPayloadHandler {
+public class ServerLobbyManager extends Thread implements NetworkController {
 
     public static final Map<UUID, ServerGameController> gameControllers = new ConcurrentHashMap<>();
 
-    private final int maxSupportedGames = 100;
-    private final ExecutorService gamesES = Executors.newFixedThreadPool(maxSupportedGames);
-
-
-    private final int maxSupportedClients = 500;
-    private final ExecutorService clientES = Executors.newFixedThreadPool(maxSupportedClients);
-    private final ExecutorCompletionService<GameEventWrapper> clientECS = new ExecutorCompletionService<>(clientES);
+    private final ExecutorService gamesES = Executors.newVirtualThreadPerTaskExecutor();
+    private final ExecutorService clientES = Executors.newVirtualThreadPerTaskExecutor();
 
 
     //name lists
@@ -37,15 +33,42 @@ public class ServerLobbyManager extends Thread implements ClientPayloadHandler {
     private final List<ServersClientHandler> lobbyClientList = new CopyOnWriteArrayList<>();
 
 
-    private final int minStart = 2;
+    private final int autoStartGamesMinPlayers;
+
+
+    public ServerLobbyManager() {
+        this.autoStartGamesMinPlayers = -1;
+    }
+
+
+    public ServerLobbyManager(int autoStartGamesMinPlayers) {
+        this.autoStartGamesMinPlayers = autoStartGamesMinPlayers;
+    }
 
 
 
-    public ServerLobbyManager() {}
+    @Override
+    public void run() {
+        if (autoStartGamesMinPlayers >= SkipBo.MIN_PLAYERS && autoStartGamesMinPlayers <= SkipBo.MAX_PLAYERS) {
+            startAutoGameStarter();
+        }
+    }
+
+    private void startAutoGameStarter() {
+        while (true) {
+            if (lobbyClientList.size() >= autoStartGamesMinPlayers) {
+                ArrayList<ServersClientHandler> randomPlayers = new ArrayList<>();
+                for (int i = 0; i < autoStartGamesMinPlayers; i++) {
+                    randomPlayers.add(lobbyClientList.removeFirst());
+                }
+                startGame(randomPlayers);
+            }
+        }
+    }
+
 
     public void startGame(List<ServersClientHandler> selectedClients) {
         for (ServersClientHandler selectedClient : selectedClients) {
-            selectedClient.shutdownServerHandlerButLeaveConnectionOpen(); //to allow game controller to restart the connection to them
             removeClientFromLobbyNameList(selectedClient);
         }
         ServerGameController newGame = new ServerGameController(selectedClients);
@@ -54,8 +77,10 @@ public class ServerLobbyManager extends Thread implements ClientPayloadHandler {
     }
 
 
+
+
     @Override
-    public void handleIncomingClientPayload(ClientPayload clientPayload) {
+    public void processClientPayload(ClientPayload clientPayload) {
         PlayerMove playerMove = clientPayload.playerMove();
         PlayerMoveType playerMoveType = playerMove.playerMoveType();
         ServersClientHandler client = playerInfoToClientMap.get(new Player_Info(playerMove.PlayerID()));
@@ -70,7 +95,7 @@ public class ServerLobbyManager extends Thread implements ClientPayloadHandler {
             case HOST_GAME -> {
                 List playerNames = playerMove.arguments(); //might cause issues
                 int totalNumberOfPlayers = playerNames.size() + 1;
-                if (totalNumberOfPlayers > SkipBoModel.MAX_PLAYERS | totalNumberOfPlayers < SkipBoModel.MIN_PLAYERS) {
+                if (totalNumberOfPlayers > SkipBo.MAX_PLAYERS | totalNumberOfPlayers < SkipBo.MIN_PLAYERS) {
                     broadcastToOneClient(GameEvent.LOBBY_COMMAND_ERROR, "%d is an invalid number of players".formatted(totalNumberOfPlayers), client);
                     return;
                 }
@@ -105,40 +130,14 @@ public class ServerLobbyManager extends Thread implements ClientPayloadHandler {
             default -> broadcastToOneClient(GameEvent.LOBBY_COMMAND_ERROR, "%s is not supported in the lobby".formatted(playerMoveType), client);
 
         }
-
-
-
     }
-
-    private void broadcastToOneClient(GameEvent gameEvent, String message, ServersClientHandler serversClientHandler) {
-        serversClientHandler.addPayloadToOutQueue(lobbyServerPayloadMaker(gameEvent, message));
-    }
-
-    private void broadcastToAllExceptOneClients(GameEvent gameEvent, String message, ServersClientHandler exceptThisGuy) {
-        for (ServersClientHandler serversClientHandler : lobbyClientList) {
-            if (serversClientHandler == exceptThisGuy) {
-                continue;
-            }
-            serversClientHandler.addPayloadToOutQueue(lobbyServerPayloadMaker(gameEvent, message));
-        }
-    }
-
-
-    private void broadcastToAllClients(GameEvent gameEvent, String message) {
-        for (ServersClientHandler serversClientHandler : lobbyClientList) {
-            serversClientHandler.addPayloadToOutQueue(lobbyServerPayloadMaker(gameEvent, message));
-        }
-    }
-
-
-    private void removeClientFromLobbyNameList(ServersClientHandler clientToRemove) {
+    private ServersClientHandler removeClientFromLobbyNameList(ServersClientHandler clientToRemove) {
         lobbyClientList.remove(clientToRemove);
         playerInfoToClientMap.remove(clientToRemove.getPlayerInfo());
-        playerNamesToClientMap.remove(clientToRemove.getPlayerInfo().name);
-
+        return playerNamesToClientMap.remove(clientToRemove.getPlayerInfo().name);
     }
 
-    public ServersClientHandler performHandshake(Socket client_conn) {
+    private ServersClientHandler performHandshake(Socket client_conn) {
         InetAddress clientIPAddress = client_conn.getInetAddress();
         try  {
             ServersClientHandler newClient = new ServersClientHandler(client_conn);
@@ -165,8 +164,8 @@ public class ServerLobbyManager extends Thread implements ClientPayloadHandler {
     public void addNewClientToLobby(Socket client_conn) {
         ServersClientHandler newClient =  performHandshake(client_conn);
         if (newClient == null) return;
-
-        clientECS.submit(()->newClient.startServerHandler(this));
+        newClient.setClientPayloadHandler(this);
+        clientES.submit(newClient::startServerHandler);
         lobbyClientList.add(newClient);
         playerInfoToClientMap.put(newClient.getPlayerInfo(), newClient);
         playerNamesToClientMap.put(newClient.getPlayerInfo().getCleanName(), newClient);
@@ -178,52 +177,42 @@ public class ServerLobbyManager extends Thread implements ClientPayloadHandler {
         ServersClientHandler problemClient = playerInfoToClientMap.remove(playerInfo);
         playerNamesToClientMap.remove(playerInfo.name);
         lobbyClientList.remove(problemClient);
-        problemClient.disconnectPermanently();
+        problemClient.killClient();
         broadcastToAllClients(GameEvent.LOBBY_INFO,message);
-    }
-
-    private ServerPayload lobbyServerPayloadMaker(GameEvent gameEvent, String message) {
-        return new ServerPayload(gameEvent, message, null);
-    }
-
-
-    public void clientConnectionProblemHandlingEngine() {
-        while (true) {
-            try {
-                GameEventWrapper problemEventWrapper = clientECS.take().get();
-                GameEvent firstConnectionProblem = problemEventWrapper.gameEvent();
-                Player_Info playerInfo = problemEventWrapper.playerInfo();
-                String playerName = playerInfo.name;
-                switch (firstConnectionProblem) {
-                    case CLIENT_DISCONNECTED -> kickClientFromLobby(playerInfo, "%s disconnected".formatted(playerName));
-                    case INVALID_PAYLOAD -> kickClientFromLobby(playerInfo, "%s has been kicked due to attempted hacking.".formatted(playerName));
-                    case HANDED_OFF_TO_GAME_CONTROLLER-> Utils.debugPrint("%s %s".formatted(playerName, firstConnectionProblem.name()));
-                    case CLIENT_TERMINATED_BY_OTHERS-> {} //ignore
-                    default -> throw new RuntimeException("This shouldn't happen");
-                }
-            }
-            catch (InterruptedException e) {
-                clientES.shutdownNow();
-                Thread.currentThread().interrupt();
-            }
-            catch (ExecutionException e) {
-                throw new RuntimeException(e);
-            }
-
-
-        }
-
     }
 
 
     @Override
-    public void run() {
-        clientConnectionProblemHandlingEngine();
+    public void handleNetworkError(NetworkError networkError, ServersClientHandler serversClientHandler) {
+        Player_Info playerInfo = serversClientHandler.getPlayerInfo();
+        String playerName = playerInfo.name;
+        Utils.debugPrint("Lobby Manager: Network Error %s from %s".formatted(networkError, playerName));
+        switch (networkError) {
+            case CLIENT_DISCONNECTED -> kickClientFromLobby(playerInfo, "%s disconnected".formatted(playerName));
+            case INVALID_PAYLOAD -> kickClientFromLobby(playerInfo, "%s has been kicked due to attempted hacking.".formatted(playerName));
+            default -> throw new RuntimeException("This shouldn't happen");
+        }
+
+    }
+
+    private void broadcastToOneClient(GameEvent gameEvent, String message, ServersClientHandler serversClientHandler) {
+        serversClientHandler.addPayloadToOutQueue(new ServerPayload(gameEvent, message));
+    }
+
+    private void broadcastToAllExceptOneClients(GameEvent gameEvent, String message, ServersClientHandler exceptThisGuy) {
+        for (ServersClientHandler serversClientHandler : lobbyClientList) {
+            if (serversClientHandler == exceptThisGuy) {
+                continue;
+            }
+            serversClientHandler.addPayloadToOutQueue(new ServerPayload(gameEvent, message));
+        }
     }
 
 
-
-
-
+    private void broadcastToAllClients(GameEvent gameEvent, String message) {
+        for (ServersClientHandler serversClientHandler : lobbyClientList) {
+            serversClientHandler.addPayloadToOutQueue(new ServerPayload(gameEvent, message));
+        }
+    }
 
 }

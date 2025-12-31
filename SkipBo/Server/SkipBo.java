@@ -1,6 +1,6 @@
 package SkipBo.Server;
 
-import SkipBo.Common.GameEvent;
+import SkipBo.Common.ServerToClient.GameEvent;
 import SkipBo.Common.Player_Info;
 import SkipBo.Common.ClientToServer.PlayerMove;
 import SkipBo.Common.ClientToServer.PlayerMoveType;
@@ -13,7 +13,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadLocalRandom;
 
 
-public class SkipBoModel {
+public class SkipBo {
 
     // constants based on skip-bo rules
     private static final int INITIAL_CORRECT_DRAW_PILE_SIZE = 162;
@@ -26,13 +26,23 @@ public class SkipBoModel {
     public static final int SKIP_BO_VALUE = 0;
     public static final int LOWEST_CARD_VALUE = 1;
 
-//    normal game
-    private static final int HIGHEST_CARD_VALUE = 12;
+////    normal game
+//    private static final int HIGHEST_CARD_VALUE = 12;
+//    private static final int COMPLETE_BUILDING_PILE_SIZE = HIGHEST_CARD_VALUE - LOWEST_CARD_VALUE +1;
+//    private static final int NUMBER_OF_SKIP_BOS = 18;
+//    private static final int NUMBER_OF_SETS = 12;
+//    private static final int STOCKPILE_SIZE_LESS_PLAYERS = 30;
+//    private static final int STOCKPILE_SIZE_MORE_PLAYERS = 20;
+
+    //short easy game
+    private static final int HIGHEST_CARD_VALUE = 6;
     private static final int COMPLETE_BUILDING_PILE_SIZE = HIGHEST_CARD_VALUE - LOWEST_CARD_VALUE +1;
     private static final int NUMBER_OF_SKIP_BOS = 18;
     private static final int NUMBER_OF_SETS = 12;
-    private static final int STOCKPILE_SIZE_LESS_PLAYERS = 30;
+    private static final int STOCKPILE_SIZE_LESS_PLAYERS = 5;
     private static final int STOCKPILE_SIZE_MORE_PLAYERS = 20;
+
+
 
 
 //    //easy-dev mode
@@ -40,8 +50,8 @@ public class SkipBoModel {
 //    private static final int COMPLETE_BUILDING_PILE_SIZE = 2;
 //    private static final int NUMBER_OF_SKIP_BOS = 0;
 //    private static final int NUMBER_OF_SETS = 30;
-//    private static final int STOCKPILE_SIZE_LESS_PLAYERS = 10;
-//    private static final int STOCKPILE_SIZE_MORE_PLAYERS = 20;
+//    private static final int STOCKPILE_SIZE_LESS_PLAYERS = 3;
+//    private static final int STOCKPILE_SIZE_MORE_PLAYERS = 6;
 
 
     //setup constants
@@ -95,7 +105,7 @@ public class SkipBoModel {
     /**
      * @requires need to set observers manually afterwards
      */
-    public SkipBoModel(List<Player_Info> playerInfoList) {
+    public SkipBo(List<Player_Info> playerInfoList) {
         //non-game stuff
         this.gameID = Utils.generateUUID(playerInfoList.toString());
 
@@ -119,19 +129,19 @@ public class SkipBoModel {
 
     private void notifyObservers(GameEvent gameEvent, Player_Info playerInfo) {
         for (ServerModelObserver observer : observers) {
-            observer.onEvent(this, new GameEventWrapper(gameEvent, playerInfo));
+            observer.handleSkipBoEvent(this, new GameEventWrapper(gameEvent, playerInfo));
         }
     }
 
     private void notifyObservers(GameEvent gameEvent) {
         Player_Info currentPlayerInfo = playerInfoList.get(currentPlayerIndex);
         for (ServerModelObserver observer : observers) {
-            observer.onEvent(this, new GameEventWrapper(gameEvent, currentPlayerInfo));
+            observer.handleSkipBoEvent(this, new GameEventWrapper(gameEvent, currentPlayerInfo));
         }
     }
 
 
-    public GameEventWrapper startGame() {
+    public void startGame() {
 
         drawPile  = new ArrayList<>();
         stockPiles = new ArrayList<>();
@@ -229,7 +239,7 @@ public class SkipBoModel {
             //refill hand before the start of every turn
             boolean successfullyRefilledAtLeast1Card = refillHand(currentPlayerHand, drawPile);
             if (!successfullyRefilledAtLeast1Card) {
-                return new GameEventWrapper(GameEvent.EMPTY_DRAWPILE_AND_HAND_BOT_TRIGGERED_GAME_OVER);
+                notifyObservers(GameEvent.EMPTY_DRAWPILE_AND_HAND_BOT_TRIGGERED_GAME_OVER);
             }
 
             currentTurn:
@@ -282,7 +292,7 @@ public class SkipBoModel {
                             int selectedDiscardPileIndex = playerMoveArgList.get(0);
                             int selectedBuildingPileIndex = playerMoveArgList.get(1);
 
-                            if (indexIsOutOfBounds(selectedDiscardPileIndex, discardPiles)) continue;
+                            if (indexIsOutOfBounds(selectedDiscardPileIndex, currentPlayerDiscard)) continue;
                             if (indexIsOutOfBounds(selectedBuildingPileIndex, buildingPiles)) continue;
 
 
@@ -364,7 +374,7 @@ public class SkipBoModel {
                 }
                 catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
-                    return null;
+                    return;
                 }
 
 
@@ -395,8 +405,6 @@ public class SkipBoModel {
         }
 
         notifyObservers(GameEvent.GAME_OVER);
-        return new GameEventWrapper(GameEvent.GAME_OVER);
-
     }
 
     private void refreshVisibleStockPileCards() {

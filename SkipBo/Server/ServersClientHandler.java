@@ -1,32 +1,31 @@
 package SkipBo.Server;
 
 import SkipBo.Common.ClientToServer.ClientPayload;
-import SkipBo.Common.ServerToClient.GameEventWrapper;
-import SkipBo.Common.Utils;
+import SkipBo.Common.NetworkError;
 import SkipBo.Common.Player_Info;
-import SkipBo.Common.GameEvent;
+import SkipBo.Common.ServerToClient.GameEvent;
 import SkipBo.Common.ServerToClient.ServerPayload;
+import SkipBo.Common.Utils;
 
-import java.io.*;
+import java.io.IOException;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
 import java.net.Socket;
 import java.util.concurrent.*;
 
 public class ServersClientHandler {
-
-
-    private final BlockingQueue<ServerPayload> outQueue = new LinkedBlockingQueue<>();
-
-
     private final Socket clientConn;
     private final ObjectOutputStream objectOut;
     private final ObjectInputStream objectIn;
-    private  Player_Info playerInfo;
 
-    private ClientPayloadHandler clientPayloadHandler;
+    private final BlockingQueue<ServerPayload> outQueue = new LinkedBlockingQueue<>();
+    private final BlockingQueue<Object> inQueue = new LinkedBlockingQueue<>();
 
-    private ExecutorService es;
-    private ExecutorCompletionService <GameEventWrapper> ecs;
 
+    private Player_Info playerInfo;
+    private NetworkController networkController;
+
+    private final ExecutorService es = Executors.newVirtualThreadPerTaskExecutor();
 
 
     public ServersClientHandler(Socket clientConn) throws IOException {
@@ -44,31 +43,29 @@ public class ServersClientHandler {
         return playerInfo;
     }
 
-    public void shutdownServerHandlerButLeaveConnectionOpen(){
-        GameEventWrapper poisonPill = new GameEventWrapper(GameEvent.POISON_PILL);
-        es.submit(() -> poisonPill);
-        es.shutdownNow();
+    public void setClientPayloadHandler(NetworkController networkController) {
+        this.networkController = networkController;
     }
 
+    public void startServerHandler() {
+        es.submit(this::startUninterruptibleListeningThread);
+        es.submit(this::serverPayloadOutThread);
+        es.submit(this::clientPayloadInThread);
+    }
 
-    public GameEventWrapper startServerHandler (ClientPayloadHandler clientPayloadHandler) {
-        es = Executors.newFixedThreadPool(2);
-        ecs = new ExecutorCompletionService<>(es);
-        this.clientPayloadHandler =  clientPayloadHandler;
+    private void handleNetworkError (NetworkError networkError) {
+        Utils.debugPrint ("CLIENT HANDLER %s: got new termination event %s".formatted(this.playerInfo.name ,networkError.toString() ) );
+        networkController.handleNetworkError(networkError, this);
+
+    }
+
+    public void killClient() {
+        es.shutdownNow();
+        Thread.currentThread().interrupt();
         try {
-            ecs.submit(this::serverPayloadOutThread);
-            ecs.submit(this::clientPayloadInThread);
-            GameEventWrapper firstGameEventErrorWrapper = ecs.take().get();  //blocks until the first problematic game event thrown
-            if (firstGameEventErrorWrapper.gameEvent() == GameEvent.POISON_PILL)  return gameEventWrapperMaker(GameEvent.HANDED_OFF_TO_GAME_CONTROLLER);
-            else return firstGameEventErrorWrapper; //only returns if this connection is the problem causing one
+            clientConn.close();
         }
-        catch (InterruptedException e) {//only called when terminated because of others (above or laterally)
-            es.shutdownNow();
-            return gameEventWrapperMaker(GameEvent.CLIENT_TERMINATED_BY_OTHERS);
-        }
-        catch (ExecutionException e) {
-            //all checked exceptions are caught and converted into game events so this should never happen
-            throw new RuntimeException(e);
+        catch (IOException ignored) {
         }
     }
 
@@ -76,7 +73,7 @@ public class ServersClientHandler {
     /**
      * this connects to its internal sendQueue only
      */
-    private GameEventWrapper serverPayloadOutThread()  {
+    private void serverPayloadOutThread() {
         while (true) {
             try {
                 ServerPayload outServerPayload = outQueue.take();
@@ -84,40 +81,56 @@ public class ServersClientHandler {
             }
             catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
+                return;
             }
             catch (IOException e) {
-                return gameEventWrapperMaker(GameEvent.CLIENT_DISCONNECTED);
+                handleNetworkError(NetworkError.CLIENT_DISCONNECTED);
+                return;
             }
         }
     }
 
-    private GameEventWrapper clientPayloadInThread()  {
-        while (true) {
+    private void startUninterruptibleListeningThread(){
+        while (true){
             try {
-                Object incomingObject = getIncomingObject();
-                if (incomingObject instanceof ClientPayload clientPayload) {
-                    clientPayloadHandler.handleIncomingClientPayload(clientPayload);
-                }
-                else {
-                    return gameEventWrapperMaker(GameEvent.INVALID_PAYLOAD);
-                }
+                Object object = objectIn.readObject();
+                inQueue.put(object);
             }
             catch (IOException e) {
-                return gameEventWrapperMaker(GameEvent.CLIENT_DISCONNECTED);
+                Utils.debugPrint("Client Handler's listener for  %s permanently closed due to connection lost".formatted(playerInfo.name));
+                handleNetworkError(NetworkError.CLIENT_DISCONNECTED);
+                return;
             }
             catch (ClassNotFoundException e) {
-                return gameEventWrapperMaker(GameEvent.INVALID_PAYLOAD);
+                throw new RuntimeException(e);
+            }
+            catch (InterruptedException e) {
+                Utils.debugPrint("Client Handler's listener thread for %s stopped".formatted(playerInfo.name));
+                Thread.currentThread().interrupt();
+                return;
+            }
+        }
+    }
+
+
+    private void clientPayloadInThread() {
+        while (true) {
+            try {
+                Object incomingObject = inQueue.take();
+                if (incomingObject instanceof ClientPayload clientPayload) {
+                    networkController.processClientPayload(clientPayload);
+                }
+                else {
+                    handleNetworkError(NetworkError.INVALID_PAYLOAD); //not thread killing yet
+                }
+            }
+            catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
             }
 
         }
     }
-
-    private GameEventWrapper gameEventWrapperMaker(GameEvent gameEvent) {
-        return new GameEventWrapper(gameEvent, playerInfo);
-    }
-
-
-
 
     private void sendObjectOut(Object payload) throws IOException {
         objectOut.reset();
@@ -133,16 +146,14 @@ public class ServersClientHandler {
     }
 
 
-
     public void performHandshake() throws IOException, ClassNotFoundException {
         this.playerInfo = getPlayerInfoFromHandShake();
         sendObjectOut(new ServerPayload(GameEvent.HANDSHAKE_SUCCESS));
     }
 
 
-
     private Player_Info getPlayerInfoFromHandShake() throws IOException, ClassNotFoundException { //pre-game method
-        Object firstIncomingObj =  getIncomingObject();
+        Object firstIncomingObj = getIncomingObject();
         if (firstIncomingObj instanceof Player_Info playerInfo) {
             return playerInfo;
         }
@@ -150,11 +161,6 @@ public class ServersClientHandler {
     }
 
 
-    public void disconnectPermanently() {
-        try {
-            clientConn.close();
-        }
-        catch (IOException ignored) {}
-    }
+
 
 }

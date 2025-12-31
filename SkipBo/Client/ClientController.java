@@ -3,14 +3,13 @@ package SkipBo.Client;
 import SkipBo.Client.Computer.ComputerPlayer;
 import SkipBo.Client.Player.PlayerTUI;
 import SkipBo.Common.ClientToServer.PlayerMoveType;
-import SkipBo.Common.GameEvent;
+import SkipBo.Common.ServerToClient.GameEvent;
 import SkipBo.Common.ClientToServer.PlayerMove;
 import SkipBo.Common.ClientToServer.ClientPayload;
 import SkipBo.Common.Player_Info;
 import SkipBo.Common.ServerToClient.ServerPayload;
 
 import java.io.IOException;
-import java.net.Socket;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -44,9 +43,9 @@ public class ClientController extends Thread {
      * finally creates ClientServerHandler and initialises in/out streams (BUT NOT USED YET)
      */
 
-    public ClientController(ClientListener clientListener, boolean skipName, boolean isBot) throws IOException {
+    public ClientController(ClientListener clientListener, boolean skipName, boolean isBot, boolean muteMoveMessages) throws IOException {
         if (isBot) {
-            this.skipBoPlayer = new ComputerPlayer(this);
+            this.skipBoPlayer = new ComputerPlayer(this, muteMoveMessages);
         }
         else {
             this.skipBoPlayer = new PlayerTUI(this, skipName);
@@ -75,7 +74,7 @@ public class ClientController extends Thread {
         }
 
         GameEvent gameEvent = serverPayload.gameEvent();
-        if (gameEvent.getEventType() == GameEvent.Type.GAME_ENDING_EVENT) killEverything(gameEvent);
+        if (gameEvent.getEventType() == GameEvent.Type.GAME_ENDING_ERROR) killEverything(gameEvent);
 
 
         //set scope
@@ -115,8 +114,6 @@ public class ClientController extends Thread {
             killEverything(GameEvent.HANDSHAKE_FAILED);
             return;
         }
-
-//        skipBoPlayer.handleHandShakeSuccess()
         Thread inThread = new Thread(clientsServerHandler::startListeningForServerPayloads);
         inThread.start();
         runningThreadList.add(inThread);
@@ -125,13 +122,7 @@ public class ClientController extends Thread {
         outThread.start();
         runningThreadList.add(outThread);
 
-//        initialiseGame();
 
-    }
-
-    private void initialiseGame() {
-        ServerPayload gameStart = clientsServerHandler.getGameStart();
-        handleServerPayload(gameStart);
     }
 
 
