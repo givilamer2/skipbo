@@ -2,8 +2,8 @@ package SkipBo.Server;
 
 import SkipBo.Common.ClientToServer.ClientPayload;
 import SkipBo.Common.NetworkError;
-import SkipBo.Common.Player_Info;
-import SkipBo.Common.ServerToClient.GameEvent;
+import SkipBo.Common.Player;
+import SkipBo.Common.GameEvent;
 import SkipBo.Common.ServerToClient.ServerPayload;
 import SkipBo.Common.Utils;
 
@@ -22,42 +22,39 @@ public class ServersClientHandler {
     private final BlockingQueue<Object> inQueue = new LinkedBlockingQueue<>();
 
 
-    private Player_Info playerInfo;
+    private final Player player;
     private NetworkController networkController;
 
     private final ExecutorService es = Executors.newVirtualThreadPerTaskExecutor();
 
 
-    public ServersClientHandler(Socket clientConn) throws IOException {
+    public ServersClientHandler(Socket clientConn, NetworkController networkController) throws IOException, ClassNotFoundException {
         this.clientConn = clientConn;
         this.objectOut = new ObjectOutputStream(clientConn.getOutputStream());
         this.objectIn = new ObjectInputStream(clientConn.getInputStream());
+        this.player =  getPlayerFromHandshake();
+        this.networkController = networkController;
+        startServerHandler();
     }
 
-
-    public void addPayloadToOutQueue(ServerPayload serverPayload) {
-        outQueue.add(serverPayload);
+    public Player getPlayer() {
+        return player;
     }
 
-    public Player_Info getPlayerInfo() {
-        return playerInfo;
-    }
-
-    public void setClientPayloadHandler(NetworkController networkController) {
+    public void swapNetworkController(NetworkController networkController) {
         this.networkController = networkController;
     }
 
-    public void startServerHandler() {
+    private void startServerHandler() {
         es.submit(this::startUninterruptibleListeningThread);
         es.submit(this::serverPayloadOutThread);
         es.submit(this::clientPayloadInThread);
     }
 
-    private void handleNetworkError (NetworkError networkError) {
-        Utils.debugPrint ("CLIENT HANDLER %s: got new termination event %s from %s".formatted(this.playerInfo.name ,networkError.toString() , Thread.currentThread().getName()) );
-        networkController.handleNetworkError(networkError, this);
-
+    public void sendPayload(ServerPayload serverPayload) {
+        outQueue.add(serverPayload);
     }
+
 
     public void killClient() {
         es.shutdownNow();
@@ -68,6 +65,17 @@ public class ServersClientHandler {
         catch (IOException ignored) {
         }
     }
+
+
+    private void handleNetworkError (NetworkError networkError) {
+        Utils.debugPrint("CLIENT HANDLER %s: got new termination event %s from %s".formatted(this.player.name ,networkError.toString() , Thread.currentThread().getName()));
+        networkController.handleNetworkError(networkError, this);
+
+    }
+
+
+
+
 
 
     /**
@@ -97,7 +105,7 @@ public class ServersClientHandler {
                 inQueue.put(object);
             }
             catch (IOException e) {
-                Utils.debugPrint("Client Handler's listener for  %s permanently closed due to connection lost".formatted(playerInfo.name));
+                Utils.debugPrint("Client Handler's listener for  %s permanently closed due to connection lost".formatted(player.name));
                 handleNetworkError(NetworkError.CLIENT_DISCONNECTED);
                 return;
             }
@@ -105,7 +113,7 @@ public class ServersClientHandler {
                 throw new RuntimeException(e);
             }
             catch (InterruptedException e) {
-                Utils.debugPrint("Client Handler's listener thread for %s stopped".formatted(playerInfo.name));
+                Utils.debugPrint("Client Handler's listener thread for %s stopped".formatted(player.name));
                 Thread.currentThread().interrupt();
                 return;
             }
@@ -146,15 +154,18 @@ public class ServersClientHandler {
     }
 
 
-    public void performHandshake() throws IOException, ClassNotFoundException {
-        this.playerInfo = getPlayerInfoFromHandShake();
+    private Player getPlayerFromHandshake() throws IOException, ClassNotFoundException {
+        Player player = getPlayerFromHandShake();
         sendObjectOut(new ServerPayload(GameEvent.HANDSHAKE_SUCCESS));
+        return player;
     }
 
 
-    private Player_Info getPlayerInfoFromHandShake() throws IOException, ClassNotFoundException { //pre-game method
+
+
+    private Player getPlayerFromHandShake() throws IOException, ClassNotFoundException { //pre-game method
         Object firstIncomingObj = getIncomingObject();
-        if (firstIncomingObj instanceof Player_Info playerInfo) {
+        if (firstIncomingObj instanceof Player playerInfo) {
             return playerInfo;
         }
         throw new ClassNotFoundException("Player not sent");

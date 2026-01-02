@@ -2,14 +2,15 @@ package SkipBo.Server;
 
 import SkipBo.Common.ANSI;
 import SkipBo.Common.ClientToServer.PlayerMove;
-import SkipBo.Common.ServerToClient.GameEvent;
-import SkipBo.Common.Player_Info;
+import SkipBo.Common.GameEvent;
+import SkipBo.Common.Player;
 import SkipBo.Common.ServerToClient.GameEventWrapper;
 import SkipBo.Common.Utils;
 
 import java.io.PrintStream;
+import java.util.UUID;
 
-public class ServerView implements ServerModelObserver {
+public class ServerView implements SkipBoObserver {
 
     private static final PrintStream out = System.out;
     private final ServerGameController serverGameController;
@@ -18,7 +19,7 @@ public class ServerView implements ServerModelObserver {
         this.serverGameController = serverGameController;
     }
 
-    static String formatPlayerChatMessage(PlayerMove playerMove, Player_Info playerInfo) {
+    static String formatPlayerChatMessage(PlayerMove playerMove, Player playerInfo) {
         String chat_message = String.join(" ", playerMove.arguments());
         return "(CHAT) %s: %s".formatted(playerInfo.name, chat_message);
     }
@@ -30,13 +31,14 @@ public class ServerView implements ServerModelObserver {
     @Override
     public void handleSkipBoEvent(SkipBo skipBo, GameEventWrapper gameEventWrapper) {
         var gameEvent = gameEventWrapper.gameEvent();
-        var targetedPlayer = gameEventWrapper.playerInfo();
-        var playerName = targetedPlayer.name;
+        String playerName = "";
+        if (gameEventWrapper.playerInfo() != null) playerName = gameEventWrapper.playerInfo().name;
+
         String text_output = switch (gameEvent) {
             case GameEvent.GAME_STARTED -> {
-                yield "Game has started with %d players: %s".formatted(skipBo.numOfPlayers, skipBo.playerInfoList.stream()
-                                                                                                                        .map((p) ->p.name)
-                                                                                                                        .toList());
+                yield "Game has started with %d players: %s".formatted(skipBo.numOfPlayers, skipBo.playerList.stream()
+                                                                                                             .map((p) ->p.name)
+                                                                                                             .toList());
             }
             case GameEvent.TURN_ENDED -> "Turn has ended for Player %s".formatted(playerName);
             case GameEvent.TURN_STARTED -> "Turn has started for Player %s".formatted(playerName);

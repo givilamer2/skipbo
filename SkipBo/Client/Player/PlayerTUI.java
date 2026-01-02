@@ -6,8 +6,10 @@ import SkipBo.Client.ClientModelObserver;
 import SkipBo.Client.SkipBoPlayer;
 import SkipBo.Common.ClientToServer.PlayerMove;
 import SkipBo.Common.ClientToServer.PlayerMoveType;
-import SkipBo.Common.Player_Info;
-import SkipBo.Common.ServerToClient.GameEvent;
+import SkipBo.Common.Exceptions.InvalidSyntaxException;
+import SkipBo.Common.Exceptions.SyntaxValidationError;
+import SkipBo.Common.Player;
+import SkipBo.Common.GameEvent;
 import SkipBo.Common.Utils;
 
 import java.io.*;
@@ -18,7 +20,7 @@ public class PlayerTUI  implements SkipBoPlayer, ClientModelObserver {
 
     private final PlayerView playerView;
     private final ClientController clientController;
-    private final Player_Info playerInfoYou;
+    private final Player playerInfoYou;
     private final BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(System.in));
 
 
@@ -27,10 +29,10 @@ public class PlayerTUI  implements SkipBoPlayer, ClientModelObserver {
         this.clientController = clientController;
         this.playerView = new PlayerView(clientController);
         if (skipName) {
-            this.playerInfoYou = new Player_Info();
+            this.playerInfoYou = new Player();
         }
         else {
-            this.playerInfoYou = new Player_Info(getPlayerName());
+            this.playerInfoYou = new Player(getPlayerName());
         }
     }
 
@@ -92,7 +94,7 @@ public class PlayerTUI  implements SkipBoPlayer, ClientModelObserver {
     }
 
     @Override
-    public Player_Info getPlayer() {
+    public Player getPlayer() {
         return playerInfoYou;
     }
 

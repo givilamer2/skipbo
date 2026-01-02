@@ -4,8 +4,8 @@ import SkipBo.Client.ClientController;
 import SkipBo.Client.ClientModel;
 import SkipBo.Client.ClientModelObserver;
 import SkipBo.Common.ANSI;
-import SkipBo.Common.Player_Info;
-import SkipBo.Common.ServerToClient.GameEvent;
+import SkipBo.Common.Player;
+import SkipBo.Common.GameEvent;
 import SkipBo.Common.ClientToServer.PlayerMoveType;
 import SkipBo.Common.Utils;
 
@@ -36,12 +36,9 @@ public class PlayerView implements ClientModelObserver {
                 printMenu();
             }
             case OPPONENT_MOVED -> {
-                int opponentIndex = m.currentPlayerIndex;
-                printServerMessage("Player %s made a move".formatted(m.playerNames.get(opponentIndex)));
-                printGameStateNoMenu();
+//                printGameStateNoMenu();
             }
             case YOU_MOVED -> {
-                printServerMessage("\nYou made a move\n");
             }
             case YOUR_TURN -> {
                 printGameStateNoMenu();
@@ -56,7 +53,7 @@ public class PlayerView implements ClientModelObserver {
             }
 
             case GAME_OVER -> {
-                Player_Info winningPlayerInfo = m.playerInfoList.get(m.winningPlayerIndex);
+                Player winningPlayerInfo = m.playerInfoList.get(m.winningPlayerIndex);
                 printServerMessage("GAME OVER\nCongratulations! Player %s has won with a winning score of %d!\n".formatted(winningPlayerInfo.name, m.winningScore));
             }
             default -> {

@@ -1,7 +1,6 @@
 package SkipBo.Client;
 
-import SkipBo.Common.ClientToServer.PlayerMoveType;
-import SkipBo.Common.Player_Info;
+import SkipBo.Common.Player;
 import SkipBo.Common.ServerToClient.PlayerTurnInfo;
 
 import java.util.ArrayList;
@@ -16,10 +15,10 @@ public class ClientModel {
 
 
     //set on client bootup
-    public final Player_Info playerInfoYou;
+    public final Player playerInfoYou;
 
 
-    public List<Player_Info> playerInfoList;
+    public List<Player> playerInfoList;
 
     public List<Integer> yourHand;
     public List<Integer> playersVisibleStockPileCards;
@@ -55,7 +54,7 @@ public class ClientModel {
 
         }
     }
-    public ClientModel(Player_Info playerInfoYou) {
+    public ClientModel(Player playerInfoYou) {
         this.playerInfoYou = playerInfoYou;
     }
 
@@ -68,7 +67,7 @@ public class ClientModel {
         //unwraps playerTurnInfo and force updates everything
         playerNames = new ArrayList<>();
         for (int playerIndex = 0; playerIndex < playerTurnInfo.playerInfoList.size(); playerIndex++) {
-            Player_Info playerInfo = playerTurnInfo.playerInfoList.get(playerIndex);
+            Player playerInfo = playerTurnInfo.playerInfoList.get(playerIndex);
             if (playerInfo.playerID.equals(playerInfoYou.playerID)) yourPlayerIndex = playerIndex;
             playerNames.add(playerInfo.name);
 

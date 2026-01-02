@@ -1,6 +1,6 @@
 package SkipBo.Common.ServerToClient;
 
-import SkipBo.Common.Player_Info;
+import SkipBo.Common.Player;
 import SkipBo.Common.Utils;
 import SkipBo.Server.SkipBo;
 
@@ -13,7 +13,7 @@ public class PlayerTurnInfo implements Serializable {
     public final List<Integer> playersVisibleStockPileCards;
     public final List<List<Integer>> buildingPiles;
     public final List<List<List<Integer>>> discardPiles;
-    public final List<Player_Info> playerInfoList;
+    public final List<Player> playerInfoList;
 
     public final int startingPlayerIndex;
     public final int currentPlayerIndex;
@@ -22,16 +22,16 @@ public class PlayerTurnInfo implements Serializable {
     public final int winningScore;
     public final int winningPlayerIndex;
 
-    public PlayerTurnInfo(SkipBo skipBo, Player_Info playerInfo) {
+    public PlayerTurnInfo(SkipBo skipBo, Player playerInfo) {
         this.currentPlayerIndex = skipBo.currentPlayerIndex;
         this.startingPlayerIndex = skipBo.startingPlayerIndex;
         this.gameID = skipBo.gameID;
         this.winningScore = skipBo.winningScore;
         this.winningPlayerIndex = skipBo.winningPlayerIndex;
 
-        this.playerHand = List.copyOf(skipBo.playerHands.get(skipBo.playerInfoList.indexOf(playerInfo)));
-        this.playersVisibleStockPileCards = List.copyOf(skipBo.playersVisibleStockPileCards);
-        this.playerInfoList = List.copyOf(skipBo.playerInfoList);
+        this.playerHand = List.copyOf(skipBo.playerHands.get(skipBo.playerList.indexOf(playerInfo)));
+        this.playersVisibleStockPileCards = skipBo.getVisibleStockPileCards();
+        this.playerInfoList = List.copyOf(skipBo.playerList);
         this.buildingPiles = List.copyOf(skipBo.buildingPiles);
         this.discardPiles = List.copyOf(skipBo.discardPiles);
     }

@@ -1,4 +1,4 @@
-package SkipBo.Client.Player;
+package SkipBo.Common.Exceptions;
 
 
 public class InvalidSyntaxException extends Exception{

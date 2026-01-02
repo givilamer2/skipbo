@@ -1,8 +1,8 @@
 package SkipBo.Client;
 
 import SkipBo.Common.Utils;
-import SkipBo.Common.Player_Info;
-import SkipBo.Common.ServerToClient.GameEvent;
+import SkipBo.Common.Player;
+import SkipBo.Common.GameEvent;
 import SkipBo.Common.ServerToClient.ServerPayload;
 
 import java.io.*;
@@ -24,7 +24,7 @@ public class ClientsServerHandler {
     }
 
 
-    public boolean initialiseHandshake(Player_Info playerInfo) {
+    public boolean initialiseHandshake(Player playerInfo) {
         sendObject(playerInfo);
         ServerPayload gameStartPayload = getServerPayload();
         if (gameStartPayload != null  && gameStartPayload.gameEvent() == GameEvent.HANDSHAKE_SUCCESS) return true;

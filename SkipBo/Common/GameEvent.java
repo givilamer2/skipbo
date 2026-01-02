@@ -1,10 +1,11 @@
-package SkipBo.Common.ServerToClient;
+package SkipBo.Common;
 
 public enum GameEvent {
     //internal server-use only
     TURN_STARTED (Type.INTERNAL_SERVER_ONLY),
     MOVE_MADE (Type.INTERNAL_SERVER_ONLY),
-    HANDED_OFF_TO_GAME_CONTROLLER (Type.INTERNAL_SERVER_ONLY),
+    INVALID_MOVE (Type.INTERNAL_SERVER_ONLY),
+    PLAYER_DISCARDED(Type.INTERNAL_SERVER_ONLY),
 
     //server -> client codes below
     //initial connection
@@ -28,7 +29,7 @@ public enum GameEvent {
     OPPONENT_MOVED (Type.GAME_STATE_UPDATED),
     YOU_MOVED (Type.GAME_STATE_UPDATED),
     GAME_OVER(Type.GAME_STATE_UPDATED),
-    YOUR_TURN (Type.GAME_STATE_UPDATED),
+    YOUR_TURN (Type.GAME_STATE_UPDATED), //todo remove this
 
     //notification purposes only
     TURN_ENDED,

@@ -3,10 +3,10 @@ package SkipBo.Client;
 import SkipBo.Client.Computer.ComputerPlayer;
 import SkipBo.Client.Player.PlayerTUI;
 import SkipBo.Common.ClientToServer.PlayerMoveType;
-import SkipBo.Common.ServerToClient.GameEvent;
+import SkipBo.Common.GameEvent;
 import SkipBo.Common.ClientToServer.PlayerMove;
 import SkipBo.Common.ClientToServer.ClientPayload;
-import SkipBo.Common.Player_Info;
+import SkipBo.Common.Player;
 import SkipBo.Common.ServerToClient.ServerPayload;
 
 import java.io.IOException;
@@ -31,7 +31,7 @@ public class ClientController extends Thread {
     }
 
 
-    public Player_Info getPlayer() {
+    public Player getPlayer() {
         return clientModel.playerInfoYou;
     }
 

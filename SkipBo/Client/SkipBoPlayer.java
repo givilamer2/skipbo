@@ -1,10 +1,10 @@
 package SkipBo.Client;
 
-import SkipBo.Common.Player_Info;
-import SkipBo.Common.ServerToClient.GameEvent;
+import SkipBo.Common.Player;
+import SkipBo.Common.GameEvent;
 
 public interface SkipBoPlayer {
-    Player_Info getPlayer();
+    Player getPlayer();
 
     void handleServerMessage(String message); //for chat
 

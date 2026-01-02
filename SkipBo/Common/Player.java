@@ -1,19 +1,20 @@
 package SkipBo.Common;
 
-import SkipBo.Client.Player.InvalidSyntaxException;
-import SkipBo.Client.Player.SyntaxValidationError;
+import SkipBo.Common.Exceptions.SyntaxValidationError;
 
 import java.io.Serializable;
+import java.util.Collection;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
-public class Player_Info implements Serializable {
+public class Player implements Serializable {
     public final String name;
     public final UUID playerID;
     public final boolean isComputer;
 
-    public Player_Info(UUID playerID) {
+    public Player(UUID playerID) {
         this.name = null;
         this.playerID = playerID;
         this.isComputer = false;
@@ -52,13 +53,13 @@ public class Player_Info implements Serializable {
     }
 
 
-    public Player_Info() {
+    public Player() {
         this.name = formatHumanName(generateRandomName());
         this.playerID = Utils.generateUUID(name);
         this.isComputer = false;
     }
 
-    public Player_Info(String name) {
+    public Player(String name) {
         if (name.contains(" ")) {
             throw new RuntimeException(SyntaxValidationError.NAME_NO_SPACES.errorMessage);
         }
@@ -72,7 +73,7 @@ public class Player_Info implements Serializable {
     @Override
     public boolean equals(Object object) {
         if (object == null || getClass() != object.getClass()) return false;
-        Player_Info playerInfo = (Player_Info) object;
+        Player playerInfo = (Player) object;
         return Objects.equals(playerID, playerInfo.playerID);
     }
 
@@ -86,7 +87,7 @@ public class Player_Info implements Serializable {
     }
 
 
-    public Player_Info(boolean isComputer) {
+    public Player(boolean isComputer) {
         this.name = generateBotName();
         this.isComputer = isComputer;
         this.playerID = Utils.generateUUID(name);
@@ -102,11 +103,12 @@ public class Player_Info implements Serializable {
         return sb.toString();
     }
 
-    //    @Override
-//    public String toString() {
-//        return name;
-//    }
-
+    public static Player findPlayerFromID(Iterable<Player> players, UUID playerIDToFind){
+        for (Player player : players) {
+            if (player.playerID.equals(playerIDToFind)) return player;
+        }
+        return null;
+    }
 
 
 }

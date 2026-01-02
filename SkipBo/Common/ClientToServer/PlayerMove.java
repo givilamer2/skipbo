@@ -1,5 +1,7 @@
 package SkipBo.Common.ClientToServer;
 
+import SkipBo.Common.Utils;
+
 import java.io.Serializable;
 import java.util.List;
 import java.util.UUID;
@@ -18,11 +20,6 @@ public record PlayerMove(UUID PlayerID, PlayerMoveType playerMoveType, List argu
 
     @Override
     public String toString() {
-        final StringBuilder sb = new StringBuilder("PlayerMove{");
-        sb.append("PlayerID=").append(PlayerID);
-        sb.append(", playerMoveType=").append(playerMoveType);
-        sb.append(", arguments=").append(arguments);
-        sb.append('}');
-        return sb.toString();
+        return playerMoveType + Utils.delimiter + arguments;
     }
 }

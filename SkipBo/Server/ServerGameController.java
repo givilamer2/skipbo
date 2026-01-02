@@ -4,8 +4,8 @@ import SkipBo.Common.ClientToServer.ClientPayload;
 import SkipBo.Common.ClientToServer.PlayerMove;
 import SkipBo.Common.ClientToServer.PlayerMoveType;
 import SkipBo.Common.NetworkError;
-import SkipBo.Common.ServerToClient.GameEvent;
-import SkipBo.Common.Player_Info;
+import SkipBo.Common.GameEvent;
+import SkipBo.Common.Player;
 import SkipBo.Common.ServerToClient.GameEventWrapper;
 import SkipBo.Common.ServerToClient.PlayerTurnInfo;
 import SkipBo.Common.ServerToClient.ServerPayload;
@@ -17,13 +17,10 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.*;
 
-public class ServerGameController extends Thread implements ServerModelObserver, NetworkController {
+public class ServerGameController extends Thread implements SkipBoObserver, NetworkController {
 
 
-    private final Map<Player_Info, ServersClientHandler> playerToClientHandlers = new ConcurrentHashMap<>();
-    private final ExecutorService gameES = Executors.newVirtualThreadPerTaskExecutor();
-    private final ExecutorCompletionService<GameEventWrapper> gameECS = new ExecutorCompletionService<>(gameES);
-
+    private final Map<Player, ServersClientHandler> playerToClientHandlers = new ConcurrentHashMap<>();
     private final SkipBo skipBo;
     private final ServerView serverView;
     private volatile boolean gameEndTriggered = false;
@@ -31,14 +28,14 @@ public class ServerGameController extends Thread implements ServerModelObserver,
 
 
     public ServerGameController(List<ServersClientHandler> clientList) {
-        List<Player_Info> playerInfoList = new ArrayList<>();
+        List<Player> playerInfoList = new ArrayList<>();
         int numOfPlayers = clientList.size();
         for (int i = 0; i < numOfPlayers; i++) {
-            Player_Info playerInfo = clientList.get(i).getPlayerInfo();
+            Player playerInfo = clientList.get(i).getPlayer();
             playerInfoList.add(playerInfo);
             ServersClientHandler serversClientHandler = clientList.get(i);
             playerToClientHandlers.put(playerInfo, serversClientHandler);
-            serversClientHandler.setClientPayloadHandler(this);
+            serversClientHandler.swapNetworkController(this);
         }
         serverView = new ServerView(this);
         skipBo = new SkipBo(playerInfoList);
@@ -50,15 +47,15 @@ public class ServerGameController extends Thread implements ServerModelObserver,
     public void handleNetworkError(NetworkError networkError, ServersClientHandler serversClientHandler) {
         if (gameEndTriggered) return;
         gameEndTriggered = true;
-        Player_Info player_info = serversClientHandler.getPlayerInfo();
-        Utils.debugPrint("Game Controller %s: %s: %s".formatted(Utils.formatUUID(skipBo.gameID), player_info.name, networkError));
+        Player player_ = serversClientHandler.getPlayer();
+        Utils.debugPrint("Game Controller %s: %s: %s".formatted(Utils.formatUUID(skipBo.gameID), player_.name, networkError));
         switch (networkError) {
             case CLIENT_DISCONNECTED -> {
                 GameEvent clientDisconnected = GameEvent.CLIENT_DISCONNECTED;
-                sendPayloadToAll(new ServerPayload(clientDisconnected, "%s disconnected. Terminating game".formatted(player_info.name)));
+                sendPayloadToAll(new ServerPayload(clientDisconnected, "%s disconnected. Terminating game".formatted(player_.name)));
             }
             case INVALID_PAYLOAD -> {
-                sendPayloadToAll(new ServerPayload(GameEvent.INVALID_PAYLOAD, "%s sent an malformed payload. Terminating game.".formatted(player_info.name)));
+                sendPayloadToAll(new ServerPayload(GameEvent.INVALID_PAYLOAD, "%s sent an malformed payload. Terminating game.".formatted(player_.name)));
             }
         }
         serverView.printGameEndingEvent(networkError);
@@ -68,10 +65,6 @@ public class ServerGameController extends Thread implements ServerModelObserver,
 
     @Override
     public void run() {
-        startGame();
-    }
-
-    private void startGame() {
         skipBo.startGame();
     }
 
@@ -82,6 +75,7 @@ public class ServerGameController extends Thread implements ServerModelObserver,
     }
 
 
+    @Override
     public void processClientPayload(ClientPayload clientPayload) {
         SkipBo skipBo = ServerLobbyManager.gameControllers.get(clientPayload.gameID()).skipBo;
         if (skipBo == null) throw new RuntimeException("Game not found");
@@ -100,10 +94,10 @@ public class ServerGameController extends Thread implements ServerModelObserver,
 
     private void handleChatMessage(PlayerMove playerMove) {
 
-        Player_Info playerInfo = this.skipBo.playerInfoList.stream()
-                                                           .filter(p -> p.samePlayerID(playerMove.PlayerID()))
-                                                           .findAny()
-                                                           .get();
+        Player playerInfo = this.skipBo.playerList.stream()
+                                                  .filter(p -> p.samePlayerID(playerMove.PlayerID()))
+                                                  .findAny()
+                                                  .get();
         String formatted_chat_message = ServerView.formatPlayerChatMessage(playerMove, playerInfo);
         serverView.printGameMessage(formatted_chat_message);
         sendPayloadToOne(playerInfo, new ServerPayload(GameEvent.CHAT_FROM_YOU, formatted_chat_message, null));
@@ -111,29 +105,33 @@ public class ServerGameController extends Thread implements ServerModelObserver,
     }
 
 
+
+
+
     @Override
     public void handleSkipBoEvent(SkipBo skipBo, GameEventWrapper gameEventWrapper) {
         //unwraps gameEventWrapper to find optional targetedPlayer
         GameEvent gameEvent = gameEventWrapper.gameEvent();
-        Player_Info targetedPlayerInfo = gameEventWrapper.playerInfo();
+        GameEvent.Type gameEventType = gameEvent.getEventType();
+
+        Player currentPlayerInfo = skipBo.playerList.get(skipBo.currentPlayerIndex);
+        PlayerMove playerMove = gameEventWrapper.playerMove();
 
         //set up commonly used variables in switch cases
         ServerPayload serverPayload;
-        Player_Info currentPlayerInfo = skipBo.playerInfoList.get(skipBo.currentPlayerIndex);
-        GameEvent.Type gameEventType = gameEvent.getEventType();
 
         Utils.debugPrint("Game %s: %s".formatted(Utils.formatUUID(skipBo.gameID),gameEvent));
 
         switch (gameEvent) {
             case GameEvent.GAME_STARTED -> {
-                for (Player_Info player : skipBo.playerInfoList) {
+                for (Player player : skipBo.playerList) {
                     PlayerTurnInfo playerInfo = new PlayerTurnInfo(skipBo, player);
                     serverPayload = new ServerPayload(gameEvent, playerInfo);
                     sendPayloadToOne(player, serverPayload);
                 }
             }
             case GameEvent.GAME_OVER -> {
-                for (Player_Info player : skipBo.playerInfoList) {
+                for (Player player : skipBo.playerList) {
                     PlayerTurnInfo playerInfo = new PlayerTurnInfo(skipBo, player);
                     serverPayload = new ServerPayload(gameEvent, playerInfo);
                     sendPayloadToOne(player, serverPayload);
@@ -149,7 +147,7 @@ public class ServerGameController extends Thread implements ServerModelObserver,
                 PlayerTurnInfo playerInfo = new PlayerTurnInfo(skipBo, currentPlayerInfo);
                 serverPayload = new ServerPayload(GameEvent.YOUR_TURN, playerInfo);
                 sendPayloadToOne(currentPlayerInfo, serverPayload);
-                for (Player_Info player : skipBo.playerInfoList) {
+                for (Player player : skipBo.playerList) {
                     if (!player.equals(currentPlayerInfo)) {
                         serverPayload = new ServerPayload(GameEvent.OPPONENT_TURN);
                         sendPayloadToOne(player, serverPayload);
@@ -158,12 +156,19 @@ public class ServerGameController extends Thread implements ServerModelObserver,
             }
             case GameEvent.MOVE_MADE -> {
                 PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipBo, currentPlayerInfo);
-                serverPayload = new ServerPayload(GameEvent.YOU_MOVED, playerTurnInfo);
+                String moveMadeMessage = null;
+                if (playerMove != null) {
+                    UUID playerIDToFind = playerMove.PlayerID();
+                    String targetedPlayerName = Player.findPlayerFromID(playerToClientHandlers.keySet(), playerIDToFind).name;
+                    moveMadeMessage = "%s made a move: %s".formatted(targetedPlayerName, playerMove);
+                }
+
+                serverPayload = new ServerPayload(GameEvent.YOU_MOVED, moveMadeMessage, playerTurnInfo);
                 sendPayloadToOne(currentPlayerInfo, serverPayload);
-                for (Player_Info nonPlayerInfo : skipBo.playerInfoList) {
+                for (Player nonPlayerInfo : skipBo.playerList) {
                     if (!nonPlayerInfo.equals(currentPlayerInfo)) {
                         PlayerTurnInfo nonPlayerTurnInfo = new PlayerTurnInfo(skipBo, nonPlayerInfo);
-                        serverPayload = new ServerPayload(GameEvent.OPPONENT_MOVED, nonPlayerTurnInfo);
+                        serverPayload = new ServerPayload(GameEvent.OPPONENT_MOVED, moveMadeMessage, nonPlayerTurnInfo);
                         sendPayloadToOne(nonPlayerInfo, serverPayload);
                     }
                 }
@@ -173,7 +178,7 @@ public class ServerGameController extends Thread implements ServerModelObserver,
                 switch (gameEventType) {
                     case INVALID_MOVE -> {
                         serverPayload = new ServerPayload(gameEvent);
-                        sendPayloadToOne(targetedPlayerInfo, serverPayload);
+                        sendPayloadToOne(currentPlayerInfo, serverPayload);
                     }
                     case GAME_NOTIFICATION, GAME_ENDING_ERROR -> {
                         serverPayload = new ServerPayload(gameEvent);
@@ -188,26 +193,26 @@ public class ServerGameController extends Thread implements ServerModelObserver,
 
 
     private void sendPayloadToAll(ServerPayload serverPayload) {
-        for (Map.Entry<Player_Info, ServersClientHandler> player_client : playerToClientHandlers.entrySet()) {
+        for (Map.Entry<Player, ServersClientHandler> player_client : playerToClientHandlers.entrySet()) {
             ServersClientHandler serversClientHandler = player_client.getValue();
-            serversClientHandler.addPayloadToOutQueue(serverPayload);
+            serversClientHandler.sendPayload(serverPayload);
         }
     }
 
-    private void sendPayloadToAllExcept(Player_Info exceptThisPlayerInfo, ServerPayload serverPayload) {
-        for (Map.Entry<Player_Info, ServersClientHandler> player_client : playerToClientHandlers.entrySet()) {
-            Player_Info playerInfo = player_client.getKey();
+    private void sendPayloadToAllExcept(Player exceptThisPlayerInfo, ServerPayload serverPayload) {
+        for (Map.Entry<Player, ServersClientHandler> player_client : playerToClientHandlers.entrySet()) {
+            Player playerInfo = player_client.getKey();
             if (playerInfo.equals(exceptThisPlayerInfo)) {
                 continue;
             }
             ServersClientHandler serversClientHandler = player_client.getValue();
-            serversClientHandler.addPayloadToOutQueue(serverPayload);
+            serversClientHandler.sendPayload(serverPayload);
         }
     }
 
-    private void sendPayloadToOne(Player_Info playerInfo, ServerPayload serverPayload) {
+    private void sendPayloadToOne(Player playerInfo, ServerPayload serverPayload) {
         ServersClientHandler serversClientHandler = playerToClientHandlers.get(playerInfo);
-        serversClientHandler.addPayloadToOutQueue(serverPayload);
+        serversClientHandler.sendPayload(serverPayload);
     }
 
 

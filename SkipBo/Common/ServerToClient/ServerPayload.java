@@ -1,5 +1,7 @@
 package SkipBo.Common.ServerToClient;
 
+import SkipBo.Common.GameEvent;
+
 import java.io.Serializable;
 
 public record ServerPayload(GameEvent gameEvent, String message, PlayerTurnInfo playerTurnInfo) implements Serializable {

@@ -3,8 +3,8 @@ package SkipBo.Client.Computer;
 import SkipBo.Client.*;
 import SkipBo.Common.ANSI;
 import SkipBo.Common.ClientToServer.PlayerMove;
-import SkipBo.Common.Player_Info;
-import SkipBo.Common.ServerToClient.GameEvent;
+import SkipBo.Common.Player;
+import SkipBo.Common.GameEvent;
 import SkipBo.Common.ClientToServer.PlayerMoveType;
 
 import java.util.Arrays;
@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit;
 
 public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
 
-    private final Player_Info playerInfo;
+    private final Player playerInfo;
     private final ClientController clientController;
     private ClientModel m;
 
@@ -28,12 +28,12 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
     public ComputerPlayer(ClientController clientController, boolean muteMoveMessages) {
         this.clientController = clientController;
         this.muteMoveMessages = muteMoveMessages;
-        this.playerInfo = new Player_Info(true);
+        this.playerInfo = new Player(true);
     }
 
 
     @Override
-    public Player_Info getPlayer() {
+    public Player getPlayer() {
         return playerInfo;
     }
 
