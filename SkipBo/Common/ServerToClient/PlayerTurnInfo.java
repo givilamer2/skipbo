@@ -23,6 +23,15 @@ public class PlayerTurnInfo implements Serializable {
     public final int winningPlayerIndex;
     public final List<Integer> remainingStockPileCards;
 
+    /**
+     * Create a PlayerTurnInfo by extracting state from the Skipbo game for the given player.
+     *
+     * @param skipBo the game instance
+     * @param playerInfo the player to extract info for
+     * @requires skipBo != null
+     * @requires playerInfo != null
+     * @ensures \result != null
+     */
     public PlayerTurnInfo(Skipbo skipBo, Player playerInfo) {
         this.currentPlayerIndex = skipBo.currentPlayerIndex;
         this.startingPlayerIndex = skipBo.startingPlayerIndex;
@@ -38,6 +47,13 @@ public class PlayerTurnInfo implements Serializable {
         this.remainingStockPileCards = skipBo.getRemainingStockPileCards();
     }
 
+    /**
+     * Copy constructor for PlayerTurnInfo.
+     *
+     * @param playerTurnInfo the info to copy
+     * @requires playerTurnInfo != null
+     * @ensures \result != null
+     */
     public PlayerTurnInfo(PlayerTurnInfo playerTurnInfo) {
         this.currentPlayerIndex = playerTurnInfo.currentPlayerIndex;
         this.startingPlayerIndex = playerTurnInfo.startingPlayerIndex;

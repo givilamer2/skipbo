@@ -2,14 +2,14 @@ package SkipBo.Client.Player;
 
 import SkipBo.Client.ClientController;
 import SkipBo.Client.ClientModel;
-import SkipBo.Client.ClientModelObserver;
-import SkipBo.Client.SkipBoPlayer;
+import SkipBo.Client.Interfaces.ClientModelObserver;
+import SkipBo.Client.Interfaces.SkipBoPlayer;
 import SkipBo.Common.ClientToServer.PlayerMove;
-import SkipBo.Common.ClientToServer.PlayerMoveType;
+import SkipBo.Common.Enums.PlayerMoveType;
 import SkipBo.Common.Exceptions.InvalidSyntaxException;
-import SkipBo.Common.Exceptions.SyntaxValidationError;
+import SkipBo.Common.Enums.SyntaxValidationError;
 import SkipBo.Common.Player;
-import SkipBo.Common.GameEvent;
+import SkipBo.Common.Enums.GameEvent;
 import SkipBo.Common.Utils;
 
 import java.io.*;
@@ -25,6 +25,12 @@ public class PlayerTUI  implements SkipBoPlayer, ClientModelObserver {
 
 
 
+    /**
+     * Create a PlayerTUI bound to the provided controller.
+     * @param clientController controller to use for sending moves
+     * @param skipName whether to skip interactive name entry
+     * @requires clientController != null
+     */
     public PlayerTUI(ClientController clientController, boolean skipName) {
         this.clientController = clientController;
         this.playerView = new PlayerView(clientController);
@@ -41,6 +47,9 @@ public class PlayerTUI  implements SkipBoPlayer, ClientModelObserver {
         playerView.onStateChanged(clientModel);
     }
 
+    /**
+     * Start the textual user interface input loop.
+     */
     public void startPlayer() {
         startTUI();
     }
@@ -98,6 +107,12 @@ public class PlayerTUI  implements SkipBoPlayer, ClientModelObserver {
         return playerInfoYou;
     }
 
+    /**
+     * Prompt the user to enter a player name; blocks until a valid name is provided.
+     * @return player name entered
+     * @requires System.in is available
+     * @ensures \result != null && !\result.isBlank()
+     */
     private String getPlayerName() {
         while (true) {
             playerView.printInputMessage("Enter Player name: ");
@@ -119,6 +134,15 @@ public class PlayerTUI  implements SkipBoPlayer, ClientModelObserver {
     }
 
 
+    /**
+     * Parse and validate a player move from the provided reader.
+     * @param reader reader to read input from
+     * @return parsed PlayerMove
+     * @throws InvalidSyntaxException if syntax is invalid
+     * @throws IOException on IO errors
+     * @requires reader != null
+     * @ensures \result != null
+     */
     private PlayerMove getSyntaxValidPlayerMove(BufferedReader reader) throws InvalidSyntaxException, IOException {
         var input = reader.readLine();
         if (input.isBlank()) {
@@ -175,21 +199,26 @@ public class PlayerTUI  implements SkipBoPlayer, ClientModelObserver {
 
         return new PlayerMove(playerInfoYou.playerID, playerMoveType, argsList);
 
-
-
-
-
     }
 
+    /**
+     * Display a server message to the user.
+     * @param message message text
+     * @requires message != null
+     */
     public void handleServerMessage(String message) {
         playerView.printServerMessage("\nServer: " + message + "\n");
     }
 
+    /**
+     * Handle shutdown event by printing and exiting.
+     * @param gameEvent shutdown cause
+     * @requires gameEvent != null
+     */
     public void handleShutDown(GameEvent gameEvent) {
         playerView.printNetworkError(gameEvent);
         System.exit(0);
     }
-
 
 
 }

@@ -6,6 +6,16 @@ import SkipBo.Server.Server;
 import java.io.IOException;
 
 public class Start {
+    /**
+     * CLI entry point to start server, client or bots.
+     *
+     * @param args command line arguments
+     *             server <port> [autostartPlayers]
+     *             client <address> <port> [name? (true/false)]
+     *             bot <address> <port> <numberOfBots> [mute move messages]
+     * @throws IOException on network errors when starting client/server
+     * @requires args != null
+     */
     public static void main(String[] args) throws IOException {
         String usage = "Usage: \n> server <port> [autostartPlayers]\n> client <address> <port> [name? (true/false)]\n> bot <address> <port> <numberOfBots> [mute move messages]";
         System.out.println(usage);

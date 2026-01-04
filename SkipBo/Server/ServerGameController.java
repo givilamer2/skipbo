@@ -2,14 +2,16 @@ package SkipBo.Server;
 
 import SkipBo.Common.ClientToServer.ClientPayload;
 import SkipBo.Common.ClientToServer.PlayerMove;
-import SkipBo.Common.ClientToServer.PlayerMoveType;
-import SkipBo.Common.NetworkError;
-import SkipBo.Common.GameEvent;
+import SkipBo.Common.Enums.PlayerMoveType;
+import SkipBo.Common.Enums.NetworkError;
+import SkipBo.Common.Enums.GameEvent;
 import SkipBo.Common.Player;
 import SkipBo.Common.ServerToClient.GameEventWrapper;
 import SkipBo.Common.ServerToClient.PlayerTurnInfo;
 import SkipBo.Common.ServerToClient.ServerPayload;
 import SkipBo.Common.Utils;
+import SkipBo.Server.Interfaces.NetworkController;
+import SkipBo.Server.Interfaces.SkipBoObserver;
 
 import java.util.ArrayList;
 import java.util.List;

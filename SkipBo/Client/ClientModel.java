@@ -1,5 +1,6 @@
 package SkipBo.Client;
 
+import SkipBo.Client.Interfaces.ClientModelObserver;
 import SkipBo.Common.Player;
 import SkipBo.Common.ServerToClient.PlayerTurnInfo;
 
@@ -45,17 +46,33 @@ public class ClientModel {
 
     private final List<ClientModelObserver> clientModelObservers = new ArrayList<>();
 
+    /**
+     * Register an observer to receive model updates.
+     *
+     * @param clientModelObserver observer to register
+     * @requires clientModelObserver != null
+     */
     public void addObserver(ClientModelObserver clientModelObserver) {
         clientModelObservers.add(clientModelObserver);
 
     }
 
+    /**
+     * Notify all registered observers that the model has changed.
+     */
     public void updateObservers() {
         for (ClientModelObserver clientModelObserver : clientModelObservers) {
             clientModelObserver.onStateChanged(this);
 
         }
     }
+    /**
+     * Create a client model for the given player.
+     *
+     * @param playerYou the local player
+     * @requires playerYou != null
+     * @ensures this.playerYou == playerYou
+     */
     public ClientModel(Player playerYou) {
         this.playerYou = playerYou;
     }
@@ -65,6 +82,13 @@ public class ClientModel {
 
 
 
+    /**
+     * Update the entire client state from a server-sent PlayerTurnInfo.
+     *
+     * @param playerTurnInfo state snapshot from server
+     * @requires playerTurnInfo != null
+     * @ensures this.playerTurnInfo == playerTurnInfo
+     */
     public void updateState(PlayerTurnInfo playerTurnInfo){
         //unwraps playerTurnInfo and force updates everything
         playerNames = new ArrayList<>();

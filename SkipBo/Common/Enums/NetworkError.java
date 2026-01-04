@@ -1,4 +1,4 @@
-package SkipBo.Common;
+package SkipBo.Common.Enums;
 
 public enum NetworkError {
     CLIENT_DISCONNECTED,

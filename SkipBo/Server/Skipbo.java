@@ -1,11 +1,12 @@
 package SkipBo.Server;
 
-import SkipBo.Common.GameEvent;
+import SkipBo.Common.Enums.GameEvent;
 import SkipBo.Common.Player;
 import SkipBo.Common.ClientToServer.PlayerMove;
-import SkipBo.Common.ClientToServer.PlayerMoveType;
+import SkipBo.Common.Enums.PlayerMoveType;
 import SkipBo.Common.ServerToClient.GameEventWrapper;
 import SkipBo.Common.Utils;
+import SkipBo.Server.Interfaces.SkipBoObserver;
 
 import java.util.*;
 import java.util.concurrent.BlockingQueue;
@@ -39,13 +40,13 @@ public class Skipbo {
 
 
 
-////    normal game
-//    public static final int HIGHEST_CARD_VALUE = 12;
-//    public static final int COMPLETE_BUILDING_PILE_SIZE = HIGHEST_CARD_VALUE - LOWEST_CARD_VALUE +1;
-//    public static final int NUMBER_OF_SKIP_BOS = 18;
-//    public static final int NUMBER_OF_SETS = 12;
-//    public static final int STOCKPILE_SIZE_LESS_PLAYERS = 30;
-//    public static final int STOCKPILE_SIZE_MORE_PLAYERS = 20;
+//    normal game
+    public static final int HIGHEST_CARD_VALUE = 12;
+    public static final int COMPLETE_BUILDING_PILE_SIZE = HIGHEST_CARD_VALUE - LOWEST_CARD_VALUE +1;
+    public static final int NUMBER_OF_SKIP_BOS = 18;
+    public static final int NUMBER_OF_SETS = 12;
+    public static final int STOCKPILE_SIZE_LESS_PLAYERS = 30;
+    public static final int STOCKPILE_SIZE_MORE_PLAYERS = 20;
 
 //    //short easy game
 //    public static final int HIGHEST_CARD_VALUE = 5;
@@ -55,14 +56,14 @@ public class Skipbo {
 //    public static final int STOCKPILE_SIZE_LESS_PLAYERS = 5;
 //    public static final int STOCKPILE_SIZE_MORE_PLAYERS = 20;
 
-
-    //easy-dev mode
-    public static final int HIGHEST_CARD_VALUE = 2;
-    public static final int COMPLETE_BUILDING_PILE_SIZE = 2;
-    public static final int NUMBER_OF_SKIP_BOS = 0;
-    public static final int NUMBER_OF_SETS = 30;
-    public static final int STOCKPILE_SIZE_LESS_PLAYERS = 3;
-    public static final int STOCKPILE_SIZE_MORE_PLAYERS = 6;
+//
+//    //easy-dev mode
+//    public static final int HIGHEST_CARD_VALUE = 2;
+//    public static final int COMPLETE_BUILDING_PILE_SIZE = 2;
+//    public static final int NUMBER_OF_SKIP_BOS = 0;
+//    public static final int NUMBER_OF_SETS = 30;
+//    public static final int STOCKPILE_SIZE_LESS_PLAYERS = 3;
+//    public static final int STOCKPILE_SIZE_MORE_PLAYERS = 6;
 
 
     //setup constants
@@ -220,6 +221,9 @@ public class Skipbo {
      * 1.validates if its from current player - if not return NOT_YOUR_TURN type INVALID_MOVE
      * 2.validates if current move is valid logically - if not return corresponding INVALID_MOVE
      * 3.executes move and returns MOVE_MADE with the original move back in wrapper
+     *
+     * @Requires playerMove != null and contains valid player id
+     * @Ensures returns appropriate GameEventWrapper: either an INVALID move wrapper or MOVE_MADE with the original move
      */
     public GameEventWrapper validateAndExecuteMove(PlayerMove playerMove, Player currentPlayer) {
 
@@ -257,6 +261,10 @@ public class Skipbo {
         };
     }
 
+    /**
+     * @Requires playerMove != null and playerList contains player ids
+     * @Ensures returns NOT_YOUR_TURN wrapper if move is not from current player, otherwise null
+     */
     private GameEventWrapper validateMoveIsFromCurrentPlayer(PlayerMove playerMove, Player currentPlayer) {
         Player susPlayer = Player.findPlayerFromID(playerList, playerMove.PlayerID());
 
@@ -268,6 +276,10 @@ public class Skipbo {
         return null;
     }
 
+    /**
+     * @Requires playerMove != null and currentPlayerHand/currentPlayerDiscard are non-null and indices valid
+     * @Ensures either returns a GameEventWrapper describing the error or MOVE_MADE and discards the card appropriately
+     */
     private GameEventWrapper discardCard(PlayerMove playerMove, Player currentPlayer, List<Integer> playerMoveArgList, List<Integer> currentPlayerHand, List<List<Integer>> currentPlayerDiscard) {
         int valueInHandToDiscard = playerMoveArgList.get(0);
         int discardPileIndex = playerMoveArgList.get(1);
@@ -291,6 +303,10 @@ public class Skipbo {
         return new GameEventWrapper(GameEvent.MOVE_MADE, playerMove);
     }
 
+    /**
+     * @Requires playerMove != null and currentPlayerStockPile/buildingPiles non-null and indices valid
+     * @Ensures removes the top card of the stock pile and plays it to the selected building pile when valid, and returns MOVE_MADE or appropriate error wrapper
+     */
     private static GameEventWrapper playCardFromStockPile(PlayerMove playerMove, Player currentPlayer, List<Integer> playerMoveArgList, List<Integer> currentPlayerStockPile, List<List<Integer>> buildingPiles) {
         int selectedBuildingPileIndex = playerMoveArgList.getFirst();
 
@@ -317,6 +333,10 @@ public class Skipbo {
         return new GameEventWrapper(GameEvent.MOVE_MADE, playerMove);
     }
 
+    /**
+     * @Requires playerMove != null and currentPlayerDiscard/buildingPiles non-null and indices valid
+     * @Ensures moves the top card from the selected discard pile to the selected building pile and returns MOVE_MADE or an error wrapper
+     */
     private GameEventWrapper playCardFromDiscardPile(PlayerMove playerMove, Player currentPlayer, List<Integer> playerMoveArgList, List<List<Integer>> currentPlayerDiscard) {
         int selectedDiscardPileIndex = playerMoveArgList.get(0);
         int selectedBuildingPileIndex = playerMoveArgList.get(1);
@@ -355,6 +375,10 @@ public class Skipbo {
         return new GameEventWrapper(GameEvent.MOVE_MADE, playerMove);
     }
 
+    /**
+     * @Requires playerMove != null and currentPlayerHand/buildingPiles non-null and indices valid
+     * @Ensures removes specified card from hand and plays it to building pile, refills hand if needed, and returns MOVE_MADE or an error wrapper
+     */
     private GameEventWrapper playCardFromHand(PlayerMove playerMove, Player currentPlayer, List<Integer> playerMoveArgList, List<Integer> currentPlayerHand) {
         int valueToPlayFromHand = playerMoveArgList.get(0);
         int selectedBuildingPileIndex = playerMoveArgList.get(1);
@@ -413,6 +437,10 @@ public class Skipbo {
 
     }
 
+    /**
+     * @Requires game has been initialised (initialiseGame called) and stockPiles populated
+     * @Ensures returns immutable list of counts of remaining cards in each player's stockpile
+     */
     public List<Integer> getRemainingStockPileCards() {
         List<Integer> output = new ArrayList<>();
         for (List<Integer> stockPile : stockPiles) {
@@ -424,6 +452,10 @@ public class Skipbo {
 
 
 
+    /**
+     * @Requires playerList != null and numOfPlayers > 0
+     * @Ensures sets up drawPile, stockPiles, playerHands, discardPiles, buildingPiles and sets currentPlayerIndex
+     */
     private void initialiseGame() {
         drawPile  = new ArrayList<>();
         stockPiles = new ArrayList<>();
@@ -483,13 +515,20 @@ public class Skipbo {
         currentPlayerIndex = startingPlayerIndex;
     }
 
-
+    /**
+     * @Requires winningPlayerIndex set and stockPiles populated
+     * @Ensures returns calculated total winning score including bonus and penalties
+     */
     private int calculateWinningScore(){
         return calculateWinningScore(WINNING_BONUS, winningPlayerIndex, stockPiles, numOfPlayers);
     }
 
 
 
+    /**
+     * @Requires currentPlayerIndex valid
+     * @Ensures returns true iff current player's stockpile is empty
+     */
     private boolean currentPlayerHasEmptiedStockpile() {
         return stockPiles.get(currentPlayerIndex).isEmpty();
     }
@@ -523,6 +562,10 @@ public class Skipbo {
         return LOWEST_CARD_VALUE; // if selectedBuildingPile is empty
     }
 
+    /**
+     * @Requires WINNING_BONUS >= 0 and stockPiles non-null with sizes for each player
+     * @Ensures returns total score: WINNING_BONUS + 5 * sum of non-winning players' stock sizes
+     */
     public static int calculateWinningScore(int WINNING_BONUS, int winningPlayerIndex, List<List<Integer>> stockPiles, int numOfPlayers) {
         int winningScore = WINNING_BONUS;
         for (int player = 0; player < numOfPlayers; player++) {
@@ -536,24 +579,44 @@ public class Skipbo {
 
     //untested
 
+    /**
+     * @Requires susPlayer and currentPlayer non-null
+     * @Ensures returns true iff susPlayer has the same playerID as currentPlayer
+     */
     public static boolean moveIsFromCurrentPlayer(Player susPlayer, Player currentPlayer)  {
         return susPlayer.playerID.equals(currentPlayer.playerID);
     }
 
+    /**
+     * @Requires currentPlayerHand non-null
+     * @Ensures returns true iff valueToPlayFromHand is not contained in the hand
+     */
     public static boolean cardNotIn(List<Integer> currentPlayerHand, int valueToPlayFromHand) {
         return !currentPlayerHand.contains(valueToPlayFromHand);
     }
 
+    /**
+     * @Requires listToCheck non-null
+     * @Ensures returns true iff indexToPlay is outside [0, listToCheck.size()-1]
+     */
     public static boolean indexIsOutOfBounds(int indexToPlay, List listToCheck) {
         return indexToPlay < 0 | indexToPlay >= listToCheck.size();
     }
 
+    /**
+     * @Requires selectedBuildingPile non-null
+     * @Ensures clears the building pile if it has reached COMPLETE_BUILDING_PILE_SIZE
+     */
     public static void clearBuildingPileIfFull(List<Integer> selectedBuildingPile) {
         if (selectedBuildingPile.size() == COMPLETE_BUILDING_PILE_SIZE) {
             selectedBuildingPile.clear();
         }
     }
 
+    /**
+     * @Requires selectedBuildingPile and valueToPlay valid
+     * @Ensures returns true iff the provided valueToPlay is invalid for the selected building pile under game rules
+     */
     public static boolean cardToBePlayedIsInvalid(List<Integer> selectedBuildingPile, int valueToPlay) {
         if (valueToPlay != SKIP_BO_VALUE) { //skip-bos can be played always, (assumes size is always valid)
             if (selectedBuildingPile.isEmpty()) {
@@ -568,9 +631,9 @@ public class Skipbo {
     }
 
     /**
-     * @requires drawpile != empty && hand != empty
+     * @Requires drawPile and currentPlayerHand non-null
+     * @Ensures refills currentPlayerHand up to MAX_DRAW by removing from drawPile where available
      */
-
     public static void refillHand(List<Integer> currentPlayerHand, List<Integer> drawPile) {
         int missingCards = MAX_DRAW - currentPlayerHand.size();
         for (int missingCard = 0; missingCard < missingCards; missingCard++) {
@@ -580,7 +643,10 @@ public class Skipbo {
         }
     }
 
-
+    /**
+     * @Requires observers list non-null
+     * @Ensures notifies all observers with provided GameEventWrapper
+     */
     private void notifyObservers(GameEventWrapper gameEventWrapper) {
         for (SkipBoObserver observer : observers) {
             observer.handleSkipBoEvent(this, gameEventWrapper);

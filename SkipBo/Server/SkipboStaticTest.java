@@ -15,6 +15,10 @@ class SkipboStaticTest {
     private final int lowest = Skipbo.LOWEST_CARD_VALUE;
     private final int joker = Skipbo.SKIP_BO_VALUE;
 
+    /**
+     * @Requires none
+     * @Ensures getBuildingPileTopCardSupposedValue returns expected value for a non-joker leading list
+     */
     @Test
     void testGetBuildingPileTopCardSupposedValue() {
         List<Integer> listToTest = Arrays.asList(3, 2, 1);
@@ -22,6 +26,10 @@ class SkipboStaticTest {
         assertEquals(correctFirst, getBuildingPileTopCardSupposedValue(listToTest));
     }
 
+    /**
+     * @Requires none
+     * @Ensures computes correct top value when leading element is SKIP_BO followed by real card
+     */
     @Test
     void testGetBuildingPileTopCardSupposedValue2() {
         List<Integer> listToTest = Arrays.asList(joker, 2, 1);
@@ -29,6 +37,10 @@ class SkipboStaticTest {
         assertEquals(correctFirst, getBuildingPileTopCardSupposedValue(listToTest));
     }
 
+    /**
+     * @Requires none
+     * @Ensures computes top value when two SKIP_BO lead to a real card
+     */
     @Test
     void testGetBuildingPileTopCardSupposedValue3() {
         List<Integer> listToTest = Arrays.asList(joker, joker, 1);
@@ -36,6 +48,10 @@ class SkipboStaticTest {
         assertEquals(correctFirst, getBuildingPileTopCardSupposedValue(listToTest));
     }
 
+    /**
+     * @Requires none
+     * @Ensures computes top value when all cards are SKIP_BO
+     */
     @Test
     void testGetBuildingPileTopCardSupposedValue4() {
         List<Integer> listToTest = Arrays.asList(joker, joker, joker);
@@ -44,6 +60,10 @@ class SkipboStaticTest {
     }
 
 
+    /**
+     * @Requires none
+     * @Ensures computes top value when two SKIP_BO present
+     */
     @Test
     void testGetBuildingPileTopCardSupposedValue5() {
         List<Integer> listToTest = Arrays.asList(joker, joker);
@@ -51,6 +71,10 @@ class SkipboStaticTest {
         assertEquals(correctFirst, getBuildingPileTopCardSupposedValue(listToTest));
     }
 
+    /**
+     * @Requires none
+     * @Ensures computes top value when single SKIP_BO present
+     */
     @Test
     void testGetBuildingPileTopCardSupposedValue6() {
         List<Integer> listToTest = Arrays.asList(joker);
@@ -59,6 +83,10 @@ class SkipboStaticTest {
     }
 
 
+    /**
+     * @Requires none
+     * @Ensures computes top value when SKIP_BO followed by 3
+     */
     @Test
     void testGetBuildingPileTopCardSupposedValue7() {
         List<Integer> listToTest = Arrays.asList(joker,3);
@@ -67,6 +95,10 @@ class SkipboStaticTest {
     }
 
 
+    /**
+     * @Requires none
+     * @Ensures computes top value for a single real card 1
+     */
     @Test
     void testGetBuildingPileTopCardSupposedValue8() {
         List<Integer> listToTest = Arrays.asList(1);
@@ -74,7 +106,10 @@ class SkipboStaticTest {
         assertEquals(correctFirst, getBuildingPileTopCardSupposedValue(listToTest));
     }
 
-
+    /**
+     * @Requires none
+     * @Ensures behaves correctly for empty building pile
+     */
     @Test
     void testGetBuildingPileTopCardSupposedValueEmpty() {
         List<Integer> listToTest = Arrays.asList();
@@ -83,6 +118,10 @@ class SkipboStaticTest {
 
 
 
+    /**
+     * @Requires stockPiles given and winner index valid
+     * @Ensures calculateWinningScore returns only bonus when others empty
+     */
     @Test
     void returnsWinningBonusWhenOtherPlayersHaveEmptyStockpiles() {
         int bonus = 100;
@@ -99,6 +138,10 @@ class SkipboStaticTest {
         assertEquals(100, score);
     }
 
+    /**
+     * @Requires stockPiles given and winner index valid
+     * @Ensures adds 5 points per card for each non-winning player
+     */
     @Test
     void addsFivePointsPerCardForEachNonWinningPlayer() {
         int bonus = 50;
@@ -115,6 +158,10 @@ class SkipboStaticTest {
         assertEquals(75, score);
     }
 
+    /**
+     * @Requires stockPiles given and winner index valid
+     * @Ensures ignore winning player's stockpile in score calculation
+     */
     @Test
     void ignoresWinningPlayersStockpile() {
         int bonus = 20;
@@ -131,6 +178,10 @@ class SkipboStaticTest {
         assertEquals(35, score);
     }
 
+    /**
+     * @Requires numOfPlayers may be 1
+     * @Ensures returns bonus even for single-player scenario
+     */
     @Test
     void worksWithSinglePlayerGame() {
         int bonus = 30;
@@ -146,6 +197,10 @@ class SkipboStaticTest {
     }
 
 
+    /**
+     * @Requires two Player objects
+     * @Ensures moveIsFromCurrentPlayer returns appropriate boolean comparisons
+     */
     @Test
     void testmoveIsFromCurrentPlayer(){
         Player p1 = new Player();
@@ -159,6 +214,10 @@ class SkipboStaticTest {
     }
 
 
+    /**
+     * @Requires hand list
+     * @Ensures cardNotIn correctly identifies membership
+     */
     @Test
     void testcardNotIn(){
         List<Integer> hand = List.of(1, 2, 3);
@@ -174,6 +233,10 @@ class SkipboStaticTest {
 
 
 
+    /**
+     * @Requires list provided
+     * @Ensures indexIsOutOfBounds correctly identifies invalid indices
+     */
     @Test
     void testIndexIsOutOfBounds(){
         List<Integer> hand = List.of(1, 2, 3);
@@ -187,6 +250,10 @@ class SkipboStaticTest {
     }
 
 
+    /**
+     * @Requires building pile of COMPLETE_BUILDING_PILE_SIZE
+     * @Ensures clearBuildingPileIfFull empties the pile when full
+     */
     @Test
     void testClearBuildingPileIfFull(){
         List<Integer> buildingPile = new ArrayList<>();
@@ -199,6 +266,10 @@ class SkipboStaticTest {
     }
 
 
+    /**
+     * @Requires building pile smaller than COMPLETE_BUILDING_PILE_SIZE
+     * @Ensures clearBuildingPileIfFull does not clear the pile
+     */
     @Test
     void testClearBuildingPileIfFull2(){
         List<Integer> buildingPile = new ArrayList<>();
@@ -214,6 +285,10 @@ class SkipboStaticTest {
     }
 
 
+    /**
+     * @Requires buildingPile and value to test
+     * @Ensures cardToBePlayedIsInvalid returns false for valid play
+     */
     @Test
     void testCardToBePlayedIsInvalidFalse(){
         List<Integer> buildingPile = Arrays.asList(3,2,1);
@@ -223,6 +298,10 @@ class SkipboStaticTest {
     }
 
 
+    /**
+     * @Requires buildingPile and values to test
+     * @Ensures cardToBePlayedIsInvalid returns true for invalid plays
+     */
     @Test
     void testCardToBePlayedIsInvalidTrue(){
         List<Integer> buildingPile = Arrays.asList(3,2,1);
@@ -236,6 +315,10 @@ class SkipboStaticTest {
     }
 
 
+    /**
+     * @Requires empty building pile
+     * @Ensures correct behavior for LOWEST_CARD_VALUE and LOWEST_CARD_VALUE+1
+     */
     @Test
     void testCardToBePlayedIsInvalidEmpty(){
         List<Integer> buildingPile = Arrays.asList();
@@ -245,6 +328,10 @@ class SkipboStaticTest {
     }
 
 
+    /**
+     * @Requires empty building pile
+     * @Ensures SKIP_BO is always valid to play
+     */
     @Test
     void testCardToBePlayedIsSkipBo(){
         List<Integer> buildingPile = Arrays.asList();
@@ -253,6 +340,10 @@ class SkipboStaticTest {
     }
 
 
+    /**
+     * @Requires drawPile with sufficient cards and empty hand
+     * @Ensures refillHand fills up to MAX_DRAW and reduces drawPile accordingly
+     */
     @Test
     void testRefillHandEmptyHand(){
         List<Integer> hand = new ArrayList<>();
@@ -266,6 +357,10 @@ class SkipboStaticTest {
 
     }
 
+    /**
+     * @Requires empty draw pile and empty hand
+     * @Ensures refillHand leaves both lists empty
+     */
     @Test
     void testRefillHandEmptyHand1(){
         List<Integer> hand = new ArrayList<>();

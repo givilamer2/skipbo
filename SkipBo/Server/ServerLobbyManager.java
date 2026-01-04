@@ -2,12 +2,13 @@ package SkipBo.Server;
 
 import SkipBo.Common.ClientToServer.ClientPayload;
 import SkipBo.Common.ClientToServer.PlayerMove;
-import SkipBo.Common.ClientToServer.PlayerMoveType;
-import SkipBo.Common.NetworkError;
-import SkipBo.Common.GameEvent;
+import SkipBo.Common.Enums.PlayerMoveType;
+import SkipBo.Common.Enums.NetworkError;
+import SkipBo.Common.Enums.GameEvent;
 import SkipBo.Common.Player;
 import SkipBo.Common.ServerToClient.ServerPayload;
 import SkipBo.Common.Utils;
+import SkipBo.Server.Interfaces.NetworkController;
 
 import java.io.IOException;
 import java.net.InetAddress;
@@ -39,6 +40,10 @@ public class ServerLobbyManager extends Thread implements NetworkController {
     }
 
 
+    /**
+     * @param autoStartGamesMinPlayers minimum number of players to start a game automatically
+     * @requires  autoStartGamesMinPlayers >= -1
+     */
     public ServerLobbyManager(int autoStartGamesMinPlayers) {
         this.autoStartGamesMinPlayers = autoStartGamesMinPlayers;
     }
@@ -65,6 +70,12 @@ public class ServerLobbyManager extends Thread implements NetworkController {
     }
 
 
+    /**
+     * Start a new game controller for the provided clients and register it.
+     *
+     * @param selectedClients clients selected to play the game
+     * @requires selectedClients != null
+     */
     public void startGame(List<ServersClientHandler> selectedClients) {
         for (ServersClientHandler selectedClient : selectedClients) {
             removeClientFromLobbyNameList(selectedClient);
@@ -73,7 +84,6 @@ public class ServerLobbyManager extends Thread implements NetworkController {
         gameControllers.put(newGame.getGameID(), newGame);
         gameControllerES.submit(newGame::start);
     }
-
 
 
 
@@ -136,6 +146,14 @@ public class ServerLobbyManager extends Thread implements NetworkController {
         cleanPlayerNamesToClientMap.remove(clientToRemove.getPlayer().getCleanName());
     }
 
+    /**
+     * Create and initialize a new ServersClientHandler for an incoming client socket.
+     *
+     * @param client_conn socket connected to the client
+     * @return initialized ServersClientHandler or null if handshake failed
+     * @requires client_conn != null
+     * @ensures (\result == null) || (\result.getPlayer() != null)
+     */
     private ServersClientHandler startNewClientHandler(Socket client_conn) {
         InetAddress clientIPAddress = client_conn.getInetAddress();
         try  {
@@ -159,6 +177,13 @@ public class ServerLobbyManager extends Thread implements NetworkController {
     }
 
 
+    /**
+     * Add a newly connected client to the lobby lists and notify other players.
+     *
+     * @param client_conn connected client socket
+     * @requires client_conn != null
+     * @ensures if (\result != null) then client is added to lobby lists
+     */
     public void addNewClientToLobby(Socket client_conn) {
         ServersClientHandler newClient =  startNewClientHandler(client_conn);
         if (newClient == null) return;
@@ -169,6 +194,13 @@ public class ServerLobbyManager extends Thread implements NetworkController {
         broadcastToAllExceptOneClients(GameEvent.LOBBY_INFO, "Welcome to the lobby %s!".formatted(newClient.getPlayer().name), newClient);
     }
 
+    /**
+     * Remove the problematic client from lobby lists, disconnect them and notify the lobby.
+     *
+     * @param playerInfo the player to remove
+     * @param message message to broadcast
+     * @requires playerInfo != null
+     */
     private void kickClientFromLobby(Player playerInfo, String message) {
         ServersClientHandler problemClient = playerInfoToClientMap.remove(playerInfo);
         cleanPlayerNamesToClientMap.remove(playerInfo.getCleanName());

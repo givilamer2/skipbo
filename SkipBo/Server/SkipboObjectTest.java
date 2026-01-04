@@ -1,10 +1,11 @@
 package SkipBo.Server;
 
 import SkipBo.Common.ClientToServer.PlayerMove;
-import SkipBo.Common.ClientToServer.PlayerMoveType;
-import SkipBo.Common.GameEvent;
+import SkipBo.Common.Enums.PlayerMoveType;
+import SkipBo.Common.Enums.GameEvent;
 import SkipBo.Common.Player;
 import SkipBo.Common.ServerToClient.GameEventWrapper;
+import SkipBo.Server.Interfaces.SkipBoObserver;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -40,6 +41,10 @@ class SkipboObjectTest implements SkipBoObserver {
         skipbo.addObserver(this);
     }
 
+    /**
+     * @requires skipbo != null
+     * @ensures when playing a stock-card that empties all stockpiles the game emits GAME_STARTED, DRAW_PILE_EMPTY, TURN_STARTED, MOVE_MADE, GAME_OVER
+     */
     @Test
     void testPlay1CardFromStockPileEmptyAndWinGame() {
 
@@ -93,6 +98,10 @@ class SkipboObjectTest implements SkipBoObserver {
         return outcomes;
     }
 
+    /**
+     * @requires skipbo != null
+     * @ensures invalid hand play returns CARD_VALUE_NOT_FOUND
+     */
     @Test
     void testPlayCardFromHandCardNotFound() {
         var testHand = new ArrayList<>(List.of(1,2,3,4,0));
@@ -107,6 +116,10 @@ class SkipboObjectTest implements SkipBoObserver {
     }
 
 
+    /**
+     * @requires skipbo != null
+     * @ensures invalid building index returns INDEX_OUT_OF_BOUNDS
+     */
     @Test
     void testPlayCardFromHand_INDEX_OUT_OF_BOUNDS() {
         var testHand = new ArrayList<>(List.of(1,2,3,4,0));
@@ -120,6 +133,10 @@ class SkipboObjectTest implements SkipBoObserver {
 
     }
 
+    /**
+     * @requires skipbo != null
+     * @ensures invalid negative building index returns INDEX_OUT_OF_BOUNDS
+     */
     @Test
     void testPlayCardFromHand_INDEX_OUT_OF_BOUNDS2() {
         var testHand = new ArrayList<>(List.of(1,2,3,4,0));
@@ -133,6 +150,10 @@ class SkipboObjectTest implements SkipBoObserver {
 
     }
 
+    /**
+     * @requires skipbo != null
+     * @ensures invalid card play for building pile returns INVALID_CARD_FOR_BUILDING_PILE
+     */
     @Test
     void testPlayCardFromHand_INVALID_CARD_FOR_BUILDING_PILE() {
         var testHand = new ArrayList<>(List.of(1,2,3,4,0));
@@ -153,6 +174,10 @@ class SkipboObjectTest implements SkipBoObserver {
 
 
 
+    /**
+     * @requires skipbo != null
+     * @ensures playing from discard pile yields MOVE_MADE
+     */
     @Test
     void playCardFromDiscardPileSuccess() {
         var testDiscardPile = new ArrayList<>(List.of(1,2));
@@ -168,6 +193,10 @@ class SkipboObjectTest implements SkipBoObserver {
     }
 
 
+    /**
+     * @requires skipbo != null
+     * @ensures discarding a card results in MOVE_MADE
+     */
     @Test
     void testDiscard() {
         var testDiscardPile = new ArrayList<Integer>();

@@ -1,11 +1,14 @@
 package SkipBo.Client.Computer;
 
 import SkipBo.Client.*;
+import SkipBo.Client.Interfaces.ClientController_Interface;
+import SkipBo.Client.Interfaces.ClientModelObserver;
+import SkipBo.Client.Interfaces.SkipBoPlayer;
 import SkipBo.Common.ANSI;
 import SkipBo.Common.ClientToServer.PlayerMove;
 import SkipBo.Common.Player;
-import SkipBo.Common.GameEvent;
-import SkipBo.Common.ClientToServer.PlayerMoveType;
+import SkipBo.Common.Enums.GameEvent;
+import SkipBo.Common.Enums.PlayerMoveType;
 import SkipBo.Common.Utils;
 
 import java.util.Arrays;
@@ -26,6 +29,13 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
 
     private final boolean muteMoveMessages;
 
+    /**
+     * Create a computer player bound to the given controller.
+     * @param clientController controller to send moves through
+     * @param muteMoveMessages whether to suppress move debug messages
+     * @requires clientController != null
+     * @ensures this.bot != null
+     */
     public ComputerPlayer(ClientController_Interface clientController, boolean muteMoveMessages) {
         this.clientController = clientController;
         this.muteMoveMessages = muteMoveMessages;
@@ -42,6 +52,11 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
     public void handleServerMessage(String message) {
     }
 
+    /**
+     * Handle shutdown by printing a message and interrupting the thread.
+     * @param networkError shutdown reason
+     * @requires networkError != null
+     */
     @Override
     public void handleShutDown(GameEvent networkError) {
         botPrint(ANSI.RED + networkError + ANSI.RESET);
@@ -52,6 +67,11 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
     public void startPlayer() {
     }
 
+    /**
+     * React to non-ending game events (AI move decisions happen here).
+     * @param gameEvent event to handle
+     * @requires gameEvent != null
+     */
     @Override
     public void handleNonEndingGameEvent(GameEvent gameEvent) {
         switch (gameEvent) {
@@ -126,6 +146,11 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
 
 
 
+    /**
+     * Return a random chat response string.
+     * @return random response
+     * @ensures \result != null
+     */
     public static String getRandomResponse() {
         List<String> RESPONSES = List.of(
                 "git gud", "no u", "ez clap", "?", "problem?", "67");
@@ -135,6 +160,10 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
     }
 
 
+    /**
+     * Send a random chat message, rate-limited by MIN_INTERVAL_MS.
+     * @requires m != null
+     */
     public void sendRandomMessage() {
         long now = System.currentTimeMillis();
         if (now - lastSentTime < MIN_INTERVAL_MS) {
@@ -162,6 +191,11 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
     public void handleChatFromYou(String message) {
     }
 
+    /**
+     * Print a bot log message to stdout.
+     * @param msg message to print
+     * @requires msg != null
+     */
     private void botPrint(String msg) {
         System.out.println("Game %s %s: %s".formatted(Utils.formatUUID(m.gameID), bot.name, msg));
     }

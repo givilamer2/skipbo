@@ -1,7 +1,8 @@
-package SkipBo.Server;
+package SkipBo.Server.Interfaces;
 
 import SkipBo.Common.ClientToServer.ClientPayload;
-import SkipBo.Common.NetworkError;
+import SkipBo.Common.Enums.NetworkError;
+import SkipBo.Server.ServersClientHandler;
 
 public interface NetworkController {
 

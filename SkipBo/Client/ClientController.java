@@ -1,9 +1,12 @@
 package SkipBo.Client;
 
 import SkipBo.Client.Computer.ComputerPlayer;
+import SkipBo.Client.Interfaces.ClientController_Interface;
+import SkipBo.Client.Interfaces.ClientModelObserver;
+import SkipBo.Client.Interfaces.SkipBoPlayer;
 import SkipBo.Client.Player.PlayerTUI;
-import SkipBo.Common.ClientToServer.PlayerMoveType;
-import SkipBo.Common.GameEvent;
+import SkipBo.Common.Enums.PlayerMoveType;
+import SkipBo.Common.Enums.GameEvent;
 import SkipBo.Common.ClientToServer.PlayerMove;
 import SkipBo.Common.ClientToServer.ClientPayload;
 import SkipBo.Common.Player;

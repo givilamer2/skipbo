@@ -1,11 +1,12 @@
 package SkipBo.Server;
 
 import SkipBo.Common.ClientToServer.ClientPayload;
-import SkipBo.Common.NetworkError;
+import SkipBo.Common.Enums.NetworkError;
 import SkipBo.Common.Player;
-import SkipBo.Common.GameEvent;
+import SkipBo.Common.Enums.GameEvent;
 import SkipBo.Common.ServerToClient.ServerPayload;
 import SkipBo.Common.Utils;
+import SkipBo.Server.Interfaces.NetworkController;
 
 import java.io.IOException;
 import java.io.ObjectInputStream;
@@ -28,6 +29,17 @@ public class ServersClientHandler {
     private final ExecutorService es = Executors.newVirtualThreadPerTaskExecutor();
 
 
+    /**
+     * Construct a server-side client handler and perform initial handshake to obtain player info.
+     *
+     * @param clientConn connected client socket
+     * @param networkController controller to delegate client payloads
+     * @throws IOException stream errors
+     * @throws ClassNotFoundException when handshake payload parsing fails
+     * @requires clientConn != null
+     * @requires networkController != null
+     * @ensures this.player != null
+     */
     public ServersClientHandler(Socket clientConn, NetworkController networkController) throws IOException, ClassNotFoundException {
         this.clientConn = clientConn;
         this.objectOut = new ObjectOutputStream(clientConn.getOutputStream());
@@ -37,14 +49,32 @@ public class ServersClientHandler {
         startServerHandler();
     }
 
+    /**
+     * Return the player associated with this connection.
+     *
+     * @return player info
+     * @ensures \result != null
+     */
     public Player getPlayer() {
         return player;
     }
 
+    /**
+     * Swap the network controller used to process incoming client payloads.
+     *
+     * @param networkController new network controller
+     * @requires networkController != null
+     */
     public void swapNetworkController(NetworkController networkController) {
         this.networkController = networkController;
     }
 
+    /**
+     * Return the current network controller.
+     *
+     * @return current network controller
+     * @ensures \result == networkController
+     */
     public NetworkController getNetworkController() {
         return networkController;
     }
@@ -55,11 +85,22 @@ public class ServersClientHandler {
         es.submit(this::clientPayloadInThread);
     }
 
+    /**
+     * Enqueue a payload to be sent to the connected client.
+     *
+     * @param serverPayload payload to send
+     * @requires serverPayload != null
+     */
     public void sendPayload(ServerPayload serverPayload) {
         outQueue.add(serverPayload);
     }
 
 
+    /**
+     * Kill this client handler and close the connection.
+     *
+     * @ensures connection closed and threads interrupted
+     */
     public void killClient() {
         es.shutdownNow();
         Thread.currentThread().interrupt();
@@ -163,7 +204,6 @@ public class ServersClientHandler {
 
 
 
-
     private Player getPlayerFromHandShake() throws IOException, ClassNotFoundException { //pre-game method
         Object firstIncomingObj = getIncomingObject();
         if (firstIncomingObj instanceof Player playerInfo) {
@@ -171,7 +211,6 @@ public class ServersClientHandler {
         }
         throw new ClassNotFoundException("Player not sent");
     }
-
 
 
 

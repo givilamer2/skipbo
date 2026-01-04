@@ -1,4 +1,4 @@
-package SkipBo.Common.Exceptions;
+package SkipBo.Common.Enums;
 
 public enum SyntaxValidationError {
     BLANK_INPUT ("Input is blank"),

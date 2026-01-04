@@ -16,6 +16,15 @@ public class ClientListener {
 
     private static final PrintStream out = System.out;
 
+    /**
+     * Create a client listener that attempts to connect to the server at the given address and port.
+     *
+     * @param serverAddress server host
+     * @param port server port
+     * @param reconnectInterval seconds between reconnect attempts
+     * @requires serverAddress != null
+     * @requires port > 0
+     */
     public ClientListener(String serverAddress, int port, int reconnectInterval) {
         this.serverAddress = serverAddress;
         this.port = port;
@@ -23,6 +32,12 @@ public class ClientListener {
     }
 
 
+    /**
+     * Attempt to obtain a connected socket to the server; this blocks and retries until successful.
+     *
+     * @return connected server socket
+     * @ensures \result != null
+     */
     public Socket getServerConn() {
         Socket server_conn;
         while (true) {
@@ -44,10 +59,6 @@ public class ClientListener {
         Utils.debugPrint("Connected to server: " + server_conn);
         return server_conn;
     }
-
-
-
-
 
 
 

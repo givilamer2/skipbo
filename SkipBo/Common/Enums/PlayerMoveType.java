@@ -1,4 +1,4 @@
-package SkipBo.Common.ClientToServer;
+package SkipBo.Common.Enums;
 
 import SkipBo.Common.ANSI;
 import SkipBo.Common.Utils;

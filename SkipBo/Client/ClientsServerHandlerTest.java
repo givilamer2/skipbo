@@ -1,11 +1,10 @@
 package SkipBo.Client;
 
-import SkipBo.Common.ClientToServer.ClientPayload;
+import SkipBo.Client.Interfaces.ClientController_Interface;
 import SkipBo.Common.ClientToServer.PlayerMove;
-import SkipBo.Common.GameEvent;
+import SkipBo.Common.Enums.GameEvent;
 import SkipBo.Common.Player;
 import SkipBo.Common.ServerToClient.ServerPayload;
-import SkipBo.Common.Utils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,6 +33,10 @@ class ClientsServerHandlerTest implements ClientController_Interface {
     final Object lock = new Object();
     boolean reached = false;
 
+    /**
+     * @Requires server thread not already started
+     * @Ensures a server thread is launched and client connection is established for tests
+     */
     @BeforeEach
     void setup(){
         new Thread(this::startServerThread).start();
@@ -57,6 +60,10 @@ class ClientsServerHandlerTest implements ClientController_Interface {
         }
     }
 
+    /**
+     * @Requires sockets opened in setup()
+     * @Ensures sockets are closed and resources released after each test
+     */
     @AfterEach
     void afterEach(){
         try {
@@ -68,6 +75,10 @@ class ClientsServerHandlerTest implements ClientController_Interface {
         }
     }
 
+    /**
+     * @Requires server socket not yet listening
+     * @Ensures a ServerSocket is created on an ephemeral port and clientConn/object streams are set when a connection arrives
+     */
     private void startServerThread(){
         try {
             ServerSocket serverSocket = new ServerSocket(0);
@@ -85,6 +96,11 @@ class ClientsServerHandlerTest implements ClientController_Interface {
             throw new RuntimeException(e);
         }
     }
+
+    /**
+     * @Requires client and server streams available
+     * @Ensures handshake transmits the provided player to server and HANDSHAKE_SUCCESS is received
+     */
     @Test
     void initialiseHandshake() {
         try {
@@ -103,6 +119,10 @@ class ClientsServerHandlerTest implements ClientController_Interface {
         }
     }
 
+    /**
+     * @Requires client listening thread not already running
+     * @Ensures when server sends ServerPayload, client receives it and handleServerPayload is called
+     */
     @Test
     void startListeningForServerPayloads() {
         var payloadToSend = new ServerPayload(GameEvent.GAME_STARTED);
@@ -125,6 +145,10 @@ class ClientsServerHandlerTest implements ClientController_Interface {
         }
     }
 
+    /**
+     * @Requires object streams connected between client and fake server
+     * @Ensures object is sent from client and identical object is received by server side
+     */
     @Test
     void sendObject() {
 
@@ -146,12 +170,24 @@ class ClientsServerHandlerTest implements ClientController_Interface {
 
     }
 
+    /**
+     * @Requires not used in this test harness
+     * @Ensures this implementation ignores incoming PlayerMove (no-op)
+     */
     @Override
     public void sendPlayerMove(PlayerMove playerMove) {} //ignored
 
+    /**
+     * @Requires not used in this test harness
+     * @Ensures this implementation ignores killEverything (no-op)
+     */
     @Override
     public void killEverything(GameEvent gameEvent) {}
 
+    /**
+     * @Requires serverPayload != null
+     * @Ensures lastServerPayloadReceived is set to the provided payload
+     */
     @Override
     public void handleServerPayload(ServerPayload serverPayload) {
         lastServerPayloadReceived = serverPayload;

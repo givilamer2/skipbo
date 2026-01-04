@@ -2,11 +2,11 @@ package SkipBo.Client.Player;
 
 import SkipBo.Client.ClientController;
 import SkipBo.Client.ClientModel;
-import SkipBo.Client.ClientModelObserver;
+import SkipBo.Client.Interfaces.ClientModelObserver;
 import SkipBo.Common.ANSI;
 import SkipBo.Common.Player;
-import SkipBo.Common.GameEvent;
-import SkipBo.Common.ClientToServer.PlayerMoveType;
+import SkipBo.Common.Enums.GameEvent;
+import SkipBo.Common.Enums.PlayerMoveType;
 import SkipBo.Common.Utils;
 
 import java.io.PrintStream;
@@ -20,6 +20,11 @@ public class PlayerView implements ClientModelObserver {
     private final ClientController clientController;
     private ClientModel m;
 
+    /**
+     * Create a PlayerView bound to the provided controller.
+     * @param clientController controller used to query state/actions
+     * @requires clientController != null
+     */
     public PlayerView(ClientController clientController) {
         this.clientController = clientController;
     }
@@ -87,18 +92,38 @@ public class PlayerView implements ClientModelObserver {
 
     }
 
+    /**
+     * Print a green informational message to the user.
+     * @param formatted message text
+     * @requires formatted != null
+     */
     public void printServerMessage(String formatted) {
         out.println(ANSI.GREEN+formatted+ANSI.RESET);
     }
 
+    /**
+     * Print a yellow prompt/inline message to the user.
+     * @param formatted message text
+     * @requires formatted != null
+     */
     public void printInputMessage(String formatted) {
         out.print(ANSI.YELLOW+formatted+ANSI.RESET);
     }
 
+    /**
+     * Print an error message in red.
+     * @param formatted message text
+     * @requires formatted != null
+     */
     public void printErrorMessage(String formatted) {
         out.println(ANSI.RED+formatted+ANSI.RESET);
     }
 
+    /**
+     * Print informational player-scoped text.
+     * @param formatted message
+     * @requires formatted != null
+     */
     public void printPlayerInfo(String formatted) {
         out.println(ANSI.BLUE+formatted+ANSI.RESET);
     }
@@ -108,6 +133,11 @@ public class PlayerView implements ClientModelObserver {
     public void onStateChanged(ClientModel clientModel){this.m = clientModel;}
 
 
+    /**
+     * Print a network error as a user-facing message.
+     * @param gameEvent network game event
+     * @requires gameEvent != null
+     */
     public void printNetworkError(GameEvent gameEvent) {
         printErrorMessage("\nGame ending error has occurred: " + gameEventToText(gameEvent));
     }
@@ -118,7 +148,6 @@ public class PlayerView implements ClientModelObserver {
     public void printMenu() {
         out.println(PlayerMoveType.getMenu(clientController.getCurrentScope()));
     }
-
 
     public void printGameStateNoMenu(){
         printPlayerStatesEndingWithYours();
@@ -185,6 +214,11 @@ public class PlayerView implements ClientModelObserver {
     }
 
 
+    /**
+     * Display a chat message to the user and reprint the prompt.
+     * @param message chat text
+     * @requires message != null
+     */
     public void displayChatMessage(String message) {
         out.println("\n" + message);
         printUserPrompt();
