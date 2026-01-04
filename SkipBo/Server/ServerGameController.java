@@ -32,7 +32,7 @@ public class ServerGameController extends Thread implements SkipBoObserver, Netw
 
 
     private final Map<Player, ServersClientHandler> playerToClientHandlers = new ConcurrentHashMap<>();
-    private final SkipBo skipBo;
+    private final Skipbo skipBo;
     private final ServerView serverView;
     private volatile boolean gameEndTriggered = false;
 
@@ -43,8 +43,8 @@ public class ServerGameController extends Thread implements SkipBoObserver, Netw
      *
      * <p><b>@Requires</b></p>
      * <ul>
-     *   <li>{@code clientList.size()} <= {@link SkipBo#MAX_PLAYERS} </li>
-     *   <li>{@code clientList.size()} >= {@link SkipBo#MIN_PLAYERS} </li>
+     *   <li>{@code clientList.size()} <= {@link Skipbo#MAX_PLAYERS} </li>
+     *   <li>{@code clientList.size()} >= {@link Skipbo#MIN_PLAYERS} </li>
      * </ul>
      *
      * <p><b>@Ensures</b></p>
@@ -65,7 +65,7 @@ public class ServerGameController extends Thread implements SkipBoObserver, Netw
             serversClientHandler.swapNetworkController(this);
         }
         serverView = new ServerView(this);
-        skipBo = new SkipBo(playerList);
+        skipBo = new Skipbo(playerList);
         skipBo.addObserver(this);
         skipBo.addObserver(serverView);
     }
@@ -122,7 +122,7 @@ public class ServerGameController extends Thread implements SkipBoObserver, Netw
      * @implSpec <b>@Ensures</b> correct payloads are sent to the clients for them to react to
      */
     @Override
-    public void handleSkipBoEvent(SkipBo skipBo, GameEventWrapper gameEventWrapper) {
+    public void handleSkipBoEvent(Skipbo skipBo, GameEventWrapper gameEventWrapper) {
         //unwraps gameEventWrapper to find optional targetedPlayer
         GameEvent gameEvent = gameEventWrapper.gameEvent();
         GameEvent.Type gameEventType = gameEvent.getEventType();

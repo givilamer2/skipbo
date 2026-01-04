@@ -17,7 +17,7 @@ import java.util.concurrent.TimeUnit;
 public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
 
     private final Player bot;
-    private final ClientController clientController;
+    private final ClientController_Interface clientController;
     private ClientModel m;
 
     private static long MIN_INTERVAL_MS = 90*1000; //min message interval
@@ -26,7 +26,7 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
 
     private final boolean muteMoveMessages;
 
-    public ComputerPlayer(ClientController clientController, boolean muteMoveMessages) {
+    public ComputerPlayer(ClientController_Interface clientController, boolean muteMoveMessages) {
         this.clientController = clientController;
         this.muteMoveMessages = muteMoveMessages;
         this.bot = new Player(true);
@@ -39,7 +39,8 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
     }
 
     @Override
-    public void handleServerMessage(String message) {}
+    public void handleServerMessage(String message) {
+    }
 
     @Override
     public void handleShutDown(GameEvent networkError) {
@@ -90,14 +91,15 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
                     PlayerMove playerMove = new PlayerMove(m.playerYou.playerID, PlayerMoveType.DISCARD, args);
 
 
-                    if (!muteMoveMessages)
-                        botPrint(String.valueOf(playerMove));
+
 
                     clientController.sendPlayerMove(playerMove);
 
+                    if (!muteMoveMessages) {
+                        botPrint(String.valueOf(playerMove));
+                        sendRandomMessage();
+                    }
 
-
-                    sendRandomMessage();
 
                 }
 
@@ -133,7 +135,7 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
     }
 
 
-    private void sendRandomMessage() {
+    public void sendRandomMessage() {
         long now = System.currentTimeMillis();
         if (now - lastSentTime < MIN_INTERVAL_MS) {
             // Too soon, skip sending

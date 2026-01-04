@@ -34,7 +34,7 @@ public class ServerView implements SkipBoObserver {
      */
 
     @Override
-    public void handleSkipBoEvent(SkipBo skipBo, GameEventWrapper gameEventWrapper) {
+    public void handleSkipBoEvent(Skipbo skipBo, GameEventWrapper gameEventWrapper) {
         var gameEvent = gameEventWrapper.gameEvent();
         String playerName = "";
         if (gameEventWrapper.playerInfo() != null) playerName = gameEventWrapper.playerInfo().name;

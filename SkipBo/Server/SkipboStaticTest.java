@@ -7,13 +7,13 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import static SkipBo.Server.SkipBo.*;
+import static SkipBo.Server.Skipbo.*;
 import static org.junit.jupiter.api.Assertions.*;
-class SkipBoTest {
+class SkipboStaticTest {
     
     
-    private final int lowest = SkipBo.LOWEST_CARD_VALUE;
-    private final int joker = SkipBo.SKIP_BO_VALUE;
+    private final int lowest = Skipbo.LOWEST_CARD_VALUE;
+    private final int joker = Skipbo.SKIP_BO_VALUE;
 
     @Test
     void testGetBuildingPileTopCardSupposedValue() {

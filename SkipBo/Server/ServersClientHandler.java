@@ -79,9 +79,6 @@ public class ServersClientHandler {
 
 
 
-
-
-
     /**
      * this connects to its internal sendQueue only
      */

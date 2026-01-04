@@ -47,7 +47,7 @@ public class ServerLobbyManager extends Thread implements NetworkController {
 
     @Override
     public void run() {
-        if (autoStartGamesMinPlayers >= SkipBo.MIN_PLAYERS && autoStartGamesMinPlayers <= SkipBo.MAX_PLAYERS) {
+        if (autoStartGamesMinPlayers >= Skipbo.MIN_PLAYERS && autoStartGamesMinPlayers <= Skipbo.MAX_PLAYERS) {
             startAutoGameStarter();
         }
     }
@@ -94,7 +94,7 @@ public class ServerLobbyManager extends Thread implements NetworkController {
             case HOST_GAME -> {
                 List playerNames = playerMove.arguments(); //might cause issues
                 int totalNumberOfPlayers = playerNames.size() + 1;
-                if (totalNumberOfPlayers > SkipBo.MAX_PLAYERS | totalNumberOfPlayers < SkipBo.MIN_PLAYERS) {
+                if (totalNumberOfPlayers > Skipbo.MAX_PLAYERS | totalNumberOfPlayers < Skipbo.MIN_PLAYERS) {
                     broadcastToOneClient(GameEvent.LOBBY_COMMAND_ERROR, "%d is an invalid number of players".formatted(totalNumberOfPlayers), client);
                     return;
                 }

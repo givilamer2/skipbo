@@ -10,7 +10,6 @@ import SkipBo.Common.Player;
 import SkipBo.Common.ServerToClient.ServerPayload;
 
 import java.io.IOException;
-import java.net.Socket;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -28,7 +27,7 @@ import java.util.List;
  */
 
 
-public class ClientController extends Thread {
+public class ClientController extends Thread implements ClientController_Interface {
 
     private final ClientModel clientModel;
     private final ClientsServerHandler clientsServerHandler;
@@ -60,7 +59,7 @@ public class ClientController extends Thread {
      *
      */
 
-    public ClientController(Socket serverConnection, boolean skipName, boolean isBot, boolean muteMoveMessages) throws IOException {
+    public ClientController(ClientsServerHandler clientsServerHandler, boolean skipName, boolean isBot, boolean muteMoveMessages) throws IOException {
         if (isBot) {
             this.skipBoPlayer = new ComputerPlayer(this, muteMoveMessages);
         }
@@ -69,7 +68,8 @@ public class ClientController extends Thread {
         }
         this.clientModel = new ClientModel(skipBoPlayer.getPlayer());
         clientModel.addObserver((ClientModelObserver) skipBoPlayer);
-        this.clientsServerHandler = new ClientsServerHandler(serverConnection, this);
+        this.clientsServerHandler = clientsServerHandler;
+        clientsServerHandler.setClientController(this);
     }
 
 

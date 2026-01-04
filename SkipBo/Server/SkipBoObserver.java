@@ -1,6 +1,5 @@
 package SkipBo.Server;
 
-import SkipBo.Common.ClientToServer.ClientPayload;
 import SkipBo.Common.ServerToClient.GameEventWrapper;
 
 public interface SkipBoObserver {
@@ -16,5 +15,5 @@ public interface SkipBoObserver {
      *
      *
      */
-    void handleSkipBoEvent(SkipBo skipBo, GameEventWrapper gameEventWrapper);
+    void handleSkipBoEvent(Skipbo skipBo, GameEventWrapper gameEventWrapper);
 }

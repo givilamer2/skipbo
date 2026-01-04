@@ -13,16 +13,18 @@ public class ClientsServerHandler {
     public final ObjectInputStream objectIn;
     public final ObjectOutputStream objectOut;
     public final Socket serverConn;
-    public final ClientController clientController;
+    private ClientController_Interface clientController;
 
 
-    public ClientsServerHandler(Socket serverConn, ClientController clientController) throws IOException {
+    public ClientsServerHandler(Socket serverConn) throws IOException {
         this.serverConn = serverConn;
         this.objectIn = new ObjectInputStream(serverConn.getInputStream());
         this.objectOut = new ObjectOutputStream(serverConn.getOutputStream());
-        this.clientController = clientController;
     }
 
+    public void setClientController(ClientController_Interface clientController) {
+        this.clientController = clientController;
+    }
 
     public boolean initialiseHandshake(Player playerInfo) {
         sendObject(playerInfo);
@@ -30,19 +32,6 @@ public class ClientsServerHandler {
         if (gameStartPayload != null  && gameStartPayload.gameEvent() == GameEvent.HANDSHAKE_SUCCESS) return true;
         else return false;
     }
-
-
-
-
-
-    public ServerPayload getGameStart(){
-        ServerPayload gameStartPayload = getServerPayload();
-        if (gameStartPayload != null  && gameStartPayload.gameEvent() == GameEvent.GAME_STARTED) return gameStartPayload;
-        clientController.killEverything(GameEvent.HANDSHAKE_FAILED);
-        throw new RuntimeException();
-    }
-
-
 
 
 
@@ -60,7 +49,7 @@ public class ClientsServerHandler {
         Object incomingObject = getObjectFromServer();
         if (incomingObject instanceof ServerPayload serverPayload) return serverPayload;
         else clientController.killEverything(GameEvent.INVALID_PAYLOAD);
-        throw new RuntimeException();
+        return null;
     }
 
     private Object getObjectFromServer() {
@@ -71,9 +60,10 @@ public class ClientsServerHandler {
         }
         catch (IOException e) {
             clientController.killEverything(GameEvent.SERVER_DISCONNECTED);
+
         }
         catch (ClassNotFoundException ignored) {}
-        throw new RuntimeException();
+        return null;
     }
 
     public void sendObject(Object object) {

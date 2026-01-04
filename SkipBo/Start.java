@@ -7,16 +7,17 @@ import java.io.IOException;
 
 public class Start {
     public static void main(String[] args) throws IOException {
-
+        String usage = "Usage: \n> server <port> [autostartPlayers]\n> client <address> <port> [name? (true/false)]\n> bot <address> <port> <numberOfBots> [mute move messages]";
+        System.out.println(usage);
         if (args.length == 0) {
-            throw new IllegalArgumentException("Usage: server <port> [autostartPlayers]\nclient <address> <port> [name? (true/false)]\nbot <address> <port> <numberOfBots> [mute move messages]");
+            throw new IllegalArgumentException(usage);
         }
         String command = args[0].toLowerCase();
         String address = "localhost";
 
         int port = 12345;
         int autostartPlayers = -1;
-        boolean wantName = false;
+        boolean wantName = true;
         switch (command) {
             case "server" -> {
                 if (args.length == 2) {

@@ -24,7 +24,7 @@ import java.util.concurrent.ThreadLocalRandom;
  *   <li>{@code 0 <= currentPlayerIndex < numOfPlayers}</li>
  * </ul>
  */
-public class SkipBo {
+public class Skipbo {
 
     // constants based on skip-bo rules
     public static final int INITIAL_CORRECT_DRAW_PILE_SIZE = 162;
@@ -37,30 +37,32 @@ public class SkipBo {
     public static final int SKIP_BO_VALUE = 0;
     public static final int LOWEST_CARD_VALUE = 1;
 
+
+
 ////    normal game
-//    private static final int HIGHEST_CARD_VALUE = 12;
-//    private static final int COMPLETE_BUILDING_PILE_SIZE = HIGHEST_CARD_VALUE - LOWEST_CARD_VALUE +1;
-//    private static final int NUMBER_OF_SKIP_BOS = 18;
-//    private static final int NUMBER_OF_SETS = 12;
-//    private static final int STOCKPILE_SIZE_LESS_PLAYERS = 30;
-//    private static final int STOCKPILE_SIZE_MORE_PLAYERS = 20;
+//    public static final int HIGHEST_CARD_VALUE = 12;
+//    public static final int COMPLETE_BUILDING_PILE_SIZE = HIGHEST_CARD_VALUE - LOWEST_CARD_VALUE +1;
+//    public static final int NUMBER_OF_SKIP_BOS = 18;
+//    public static final int NUMBER_OF_SETS = 12;
+//    public static final int STOCKPILE_SIZE_LESS_PLAYERS = 30;
+//    public static final int STOCKPILE_SIZE_MORE_PLAYERS = 20;
 
-    //short easy game
-    private static final int HIGHEST_CARD_VALUE = 5;
-    public static final int COMPLETE_BUILDING_PILE_SIZE = HIGHEST_CARD_VALUE - LOWEST_CARD_VALUE +1;
-    private static final int NUMBER_OF_SKIP_BOS = 18;
-    private static final int NUMBER_OF_SETS = 12;
-    private static final int STOCKPILE_SIZE_LESS_PLAYERS = 5;
-    private static final int STOCKPILE_SIZE_MORE_PLAYERS = 20;
+//    //short easy game
+//    public static final int HIGHEST_CARD_VALUE = 5;
+//    public static final int COMPLETE_BUILDING_PILE_SIZE = HIGHEST_CARD_VALUE - LOWEST_CARD_VALUE +1;
+//    public static final int NUMBER_OF_SKIP_BOS = 18;
+//    public static final int NUMBER_OF_SETS = 12;
+//    public static final int STOCKPILE_SIZE_LESS_PLAYERS = 5;
+//    public static final int STOCKPILE_SIZE_MORE_PLAYERS = 20;
 
 
-//    //easy-dev mode
-//    private static final int HIGHEST_CARD_VALUE = 2;
-//    private static final int COMPLETE_BUILDING_PILE_SIZE = 2;
-//    private static final int NUMBER_OF_SKIP_BOS = 0;
-//    private static final int NUMBER_OF_SETS = 30;
-//    private static final int STOCKPILE_SIZE_LESS_PLAYERS = 3;
-//    private static final int STOCKPILE_SIZE_MORE_PLAYERS = 6;
+    //easy-dev mode
+    public static final int HIGHEST_CARD_VALUE = 2;
+    public static final int COMPLETE_BUILDING_PILE_SIZE = 2;
+    public static final int NUMBER_OF_SKIP_BOS = 0;
+    public static final int NUMBER_OF_SETS = 30;
+    public static final int STOCKPILE_SIZE_LESS_PLAYERS = 3;
+    public static final int STOCKPILE_SIZE_MORE_PLAYERS = 6;
 
 
     //setup constants
@@ -130,15 +132,15 @@ public class SkipBo {
     }
 
     /**
-     * Initialises game with playerList, need to add observers manually and start game via startGame()
+     * Initialises game with playerList and distributes card, need to add observers manually and start game via startGame()
      * <h6>@Requires</h6>
      * <ul>
-     *   <li>{@code clientList.size()} <= {@link SkipBo#MAX_PLAYERS} </li>
-     *   <li>{@code clientList.size()} >= {@link SkipBo#MIN_PLAYERS} </li>
+     *   <li>{@code clientList.size()} <= {@link Skipbo#MAX_PLAYERS} </li>
+     *   <li>{@code clientList.size()} >= {@link Skipbo#MIN_PLAYERS} </li>
      *   <li> {@link SkipBoObserver} to be added manually</li>
      * </ul>
      */
-    public SkipBo(List<Player> playerList) {
+    public Skipbo(List<Player> playerList) {
         //non-game stuff
         this.gameID = Utils.generateUUID(playerList.toString());
 
@@ -158,6 +160,7 @@ public class SkipBo {
         }else{
             noOfCardsDealt = STOCKPILE_SIZE_MORE_PLAYERS;
         }
+        initialiseGame();
     }
 
     /**
@@ -170,7 +173,6 @@ public class SkipBo {
      * </ul>
      */
     public void startGame() {
-        initialiseGame();
         notifyObservers(new GameEventWrapper(GameEvent.GAME_STARTED));
 
         MainGameLoop:
@@ -219,15 +221,10 @@ public class SkipBo {
      * 2.validates if current move is valid logically - if not return corresponding INVALID_MOVE
      * 3.executes move and returns MOVE_MADE with the original move back in wrapper
      */
-    private GameEventWrapper validateAndExecuteMove(PlayerMove playerMove, Player currentPlayer) {
+    public GameEventWrapper validateAndExecuteMove(PlayerMove playerMove, Player currentPlayer) {
 
-        Player susPlayer = Player.findPlayerFromID(playerList, playerMove.PlayerID());
-
-        assert susPlayer != null;
-
-        if (!moveIsFromCurrentPlayer(currentPlayer, susPlayer)) {
-            return new GameEventWrapper(GameEvent.NOT_YOUR_TURN, susPlayer);
-        }
+        GameEventWrapper NOT_YOUR_TURN = validateMoveIsFromCurrentPlayer(playerMove, currentPlayer);
+        if (NOT_YOUR_TURN != null) return NOT_YOUR_TURN;
 
         List<List<Integer>> currentPlayerDiscard = discardPiles.get(currentPlayerIndex);
         List<Integer> currentPlayerHand = playerHands.get(currentPlayerIndex);
@@ -238,120 +235,20 @@ public class SkipBo {
         //validates and process player move
         return switch (playerMoveType) {
             case PlayerMoveType.PLAY_FROM_HAND -> {
-
-                int valueToPlayFromHand = playerMoveArgList.get(0);
-                int selectedBuildingPileIndex = playerMoveArgList.get(1);
-
-
-                if (cardNotIn(currentPlayerHand, valueToPlayFromHand)) yield new GameEventWrapper(GameEvent.CARD_VALUE_NOT_FOUND, currentPlayer);
-
-                if (indexIsOutOfBounds(selectedBuildingPileIndex, buildingPiles)) yield new GameEventWrapper(GameEvent.INDEX_OUT_OF_BOUNDS, currentPlayer);
-
-                //checks rules
-                List<Integer> selectedBuildingPile = buildingPiles.get(selectedBuildingPileIndex);
-
-                if (cardToBePlayedIsInvalid(selectedBuildingPile, valueToPlayFromHand)) yield new GameEventWrapper(GameEvent.INVALID_CARD_FOR_BUILDING_PILE, currentPlayer);
-
-
-                //play actual card
-                int playedCard = currentPlayerHand.remove(currentPlayerHand.indexOf(valueToPlayFromHand));
-                selectedBuildingPile.addFirst(playedCard);
-
-
-                //refill hand if played till empty
-                if (currentPlayerHand.isEmpty()) {
-                    if (drawPile.isEmpty()) notifyObservers(new GameEventWrapper(GameEvent.DRAW_PILE_EMPTY));
-                    else refillHand(currentPlayerHand, drawPile);
-                }
-
-                //clears pile if full
-                clearBuildingPileIfFull(selectedBuildingPile);
-
-                yield new GameEventWrapper(GameEvent.MOVE_MADE, playerMove);
-
+                yield playCardFromHand(playerMove, currentPlayer, playerMoveArgList, currentPlayerHand);
             }
 
             case PlayerMoveType.PLAY_FROM_DISCARD_PILE -> {
-
-                int selectedDiscardPileIndex = playerMoveArgList.get(0);
-                int selectedBuildingPileIndex = playerMoveArgList.get(1);
-
-                if (indexIsOutOfBounds(selectedDiscardPileIndex, currentPlayerDiscard)) yield new GameEventWrapper(GameEvent.INDEX_OUT_OF_BOUNDS, currentPlayer);
-
-
-                if (indexIsOutOfBounds(selectedBuildingPileIndex, buildingPiles)) yield new GameEventWrapper(GameEvent.INDEX_OUT_OF_BOUNDS, currentPlayer);
-
-
-
-                List<Integer> selectedBuildingPile = buildingPiles.get(selectedBuildingPileIndex);
-                List<Integer> selectedDiscardPile = currentPlayerDiscard.get(selectedDiscardPileIndex);
-
-                if (selectedDiscardPile.isEmpty()) yield new GameEventWrapper(GameEvent.DISCARD_PILE_IS_EMPTY, currentPlayer);
-
-
-                int discardPileValue = selectedDiscardPile.getFirst(); //finds index
-
-                //checks rules for normal cards
-
-                if (cardToBePlayedIsInvalid(selectedBuildingPile, discardPileValue)) yield new GameEventWrapper(GameEvent.INVALID_CARD_FOR_BUILDING_PILE, currentPlayer);
-
-
-                //play actual card
-                int playedCard = selectedDiscardPile.removeFirst();
-                selectedBuildingPile.addFirst(playedCard);
-
-
-                //clears pile if full
-                clearBuildingPileIfFull(selectedBuildingPile);
-
-
-                yield new GameEventWrapper(GameEvent.MOVE_MADE, playerMove);
+                yield playCardFromDiscardPile(playerMove, currentPlayer, playerMoveArgList, currentPlayerDiscard);
             }
 
             case PlayerMoveType.PLAY_FROM_STOCK_PILE -> {
-
-                int selectedBuildingPileIndex = playerMoveArgList.getFirst();
-
-
-                if (indexIsOutOfBounds(selectedBuildingPileIndex, buildingPiles)) yield new GameEventWrapper(GameEvent.INDEX_OUT_OF_BOUNDS, currentPlayer);
-
-
-                List<Integer> selectedBuildingPile = buildingPiles.get(selectedBuildingPileIndex);
-
-
-                //checks rules for card to be played
-                if (cardToBePlayedIsInvalid(selectedBuildingPile, currentPlayerStockPile.getFirst())) yield new GameEventWrapper(GameEvent.INVALID_CARD_FOR_BUILDING_PILE, currentPlayer);
-
-
-                //play actual card
-                int playedCard = currentPlayerStockPile.removeFirst();
-                selectedBuildingPile.addFirst(playedCard);
-
-
-                //clears pile if full
-                clearBuildingPileIfFull(selectedBuildingPile);
-                yield new GameEventWrapper(GameEvent.MOVE_MADE, playerMove);
+                yield playCardFromStockPile(playerMove, currentPlayer, playerMoveArgList, currentPlayerStockPile, buildingPiles);
 
             }
 
             case PlayerMoveType.DISCARD -> {
-                int valueInHandToDiscard = playerMoveArgList.get(0);
-                int discardPileIndex = playerMoveArgList.get(1);
-
-                if (cardNotIn(currentPlayerHand, valueInHandToDiscard)) yield new GameEventWrapper(GameEvent.CARD_VALUE_NOT_FOUND, currentPlayer);
-
-                if (indexIsOutOfBounds(discardPileIndex, currentPlayerDiscard)) yield new GameEventWrapper(GameEvent.INDEX_OUT_OF_BOUNDS, currentPlayer);
-
-                int discardedCard = currentPlayerHand.remove(currentPlayerHand.indexOf(valueInHandToDiscard)); //pops card
-
-
-                currentPlayerDiscard.get(discardPileIndex).addFirst(discardedCard); //adds card to selected discardPile
-
-
-                if (currentPlayerHand.isEmpty() && drawPile.isEmpty()) yield new GameEventWrapper(GameEvent.DISCARD_BOT_GAME_OVER, currentPlayer); //purely for bot vs bot games, doesnt happen irl
-
-
-                yield new GameEventWrapper(GameEvent.MOVE_MADE, playerMove);
+                yield discardCard(playerMove, currentPlayer, playerMoveArgList, currentPlayerHand, currentPlayerDiscard);
             }
 
             default -> {
@@ -360,9 +257,138 @@ public class SkipBo {
         };
     }
 
+    private GameEventWrapper validateMoveIsFromCurrentPlayer(PlayerMove playerMove, Player currentPlayer) {
+        Player susPlayer = Player.findPlayerFromID(playerList, playerMove.PlayerID());
+
+        assert susPlayer != null;
+
+        if (!moveIsFromCurrentPlayer(currentPlayer, susPlayer)) {
+            return new GameEventWrapper(GameEvent.NOT_YOUR_TURN, susPlayer);
+        }
+        return null;
+    }
+
+    private GameEventWrapper discardCard(PlayerMove playerMove, Player currentPlayer, List<Integer> playerMoveArgList, List<Integer> currentPlayerHand, List<List<Integer>> currentPlayerDiscard) {
+        int valueInHandToDiscard = playerMoveArgList.get(0);
+        int discardPileIndex = playerMoveArgList.get(1);
+
+        if (cardNotIn(currentPlayerHand, valueInHandToDiscard))
+            return new GameEventWrapper(GameEvent.CARD_VALUE_NOT_FOUND, currentPlayer);
+
+        if (indexIsOutOfBounds(discardPileIndex, currentPlayerDiscard))
+            return new GameEventWrapper(GameEvent.INDEX_OUT_OF_BOUNDS, currentPlayer);
+
+        int discardedCard = currentPlayerHand.remove(currentPlayerHand.indexOf(valueInHandToDiscard)); //pops card
 
 
+        currentPlayerDiscard.get(discardPileIndex).addFirst(discardedCard); //adds card to selected discardPile
 
+
+        if (currentPlayerHand.isEmpty() && drawPile.isEmpty())
+            return new GameEventWrapper(GameEvent.DISCARD_BOT_GAME_OVER, currentPlayer);
+
+
+        return new GameEventWrapper(GameEvent.MOVE_MADE, playerMove);
+    }
+
+    private static GameEventWrapper playCardFromStockPile(PlayerMove playerMove, Player currentPlayer, List<Integer> playerMoveArgList, List<Integer> currentPlayerStockPile, List<List<Integer>> buildingPiles) {
+        int selectedBuildingPileIndex = playerMoveArgList.getFirst();
+
+
+        if (indexIsOutOfBounds(selectedBuildingPileIndex, buildingPiles))
+            return new GameEventWrapper(GameEvent.INDEX_OUT_OF_BOUNDS, currentPlayer);
+
+
+        List<Integer> selectedBuildingPile = buildingPiles.get(selectedBuildingPileIndex);
+
+
+        //checks rules for card to be played
+        if (cardToBePlayedIsInvalid(selectedBuildingPile, currentPlayerStockPile.getFirst()))
+            return new GameEventWrapper(GameEvent.INVALID_CARD_FOR_BUILDING_PILE, currentPlayer);
+
+
+        //play actual card
+        int playedCard = currentPlayerStockPile.removeFirst();
+        selectedBuildingPile.addFirst(playedCard);
+
+
+        //clears pile if full
+        clearBuildingPileIfFull(selectedBuildingPile);
+        return new GameEventWrapper(GameEvent.MOVE_MADE, playerMove);
+    }
+
+    private GameEventWrapper playCardFromDiscardPile(PlayerMove playerMove, Player currentPlayer, List<Integer> playerMoveArgList, List<List<Integer>> currentPlayerDiscard) {
+        int selectedDiscardPileIndex = playerMoveArgList.get(0);
+        int selectedBuildingPileIndex = playerMoveArgList.get(1);
+
+        if (indexIsOutOfBounds(selectedDiscardPileIndex, currentPlayerDiscard))
+            return new GameEventWrapper(GameEvent.INDEX_OUT_OF_BOUNDS, currentPlayer);
+
+
+        if (indexIsOutOfBounds(selectedBuildingPileIndex, buildingPiles))
+            return new GameEventWrapper(GameEvent.INDEX_OUT_OF_BOUNDS, currentPlayer);
+
+
+        List<Integer> selectedBuildingPile = buildingPiles.get(selectedBuildingPileIndex);
+        List<Integer> selectedDiscardPile = currentPlayerDiscard.get(selectedDiscardPileIndex);
+
+        if (selectedDiscardPile.isEmpty()) return new GameEventWrapper(GameEvent.DISCARD_PILE_IS_EMPTY, currentPlayer);
+
+
+        int discardPileValue = selectedDiscardPile.getFirst(); //finds index
+
+        //checks rules for normal cards
+
+        if (cardToBePlayedIsInvalid(selectedBuildingPile, discardPileValue))
+            return new GameEventWrapper(GameEvent.INVALID_CARD_FOR_BUILDING_PILE, currentPlayer);
+
+
+        //play actual card
+        int playedCard = selectedDiscardPile.removeFirst();
+        selectedBuildingPile.addFirst(playedCard);
+
+
+        //clears pile if full
+        clearBuildingPileIfFull(selectedBuildingPile);
+
+
+        return new GameEventWrapper(GameEvent.MOVE_MADE, playerMove);
+    }
+
+    private GameEventWrapper playCardFromHand(PlayerMove playerMove, Player currentPlayer, List<Integer> playerMoveArgList, List<Integer> currentPlayerHand) {
+        int valueToPlayFromHand = playerMoveArgList.get(0);
+        int selectedBuildingPileIndex = playerMoveArgList.get(1);
+
+
+        if (cardNotIn(currentPlayerHand, valueToPlayFromHand))
+            return new GameEventWrapper(GameEvent.CARD_VALUE_NOT_FOUND, currentPlayer);
+
+        if (indexIsOutOfBounds(selectedBuildingPileIndex, buildingPiles))
+            return new GameEventWrapper(GameEvent.INDEX_OUT_OF_BOUNDS, currentPlayer);
+
+        //checks rules
+        List<Integer> selectedBuildingPile = buildingPiles.get(selectedBuildingPileIndex);
+
+        if (cardToBePlayedIsInvalid(selectedBuildingPile, valueToPlayFromHand))
+            return new GameEventWrapper(GameEvent.INVALID_CARD_FOR_BUILDING_PILE, currentPlayer);
+
+
+        //play actual card
+        int playedCard = currentPlayerHand.remove(currentPlayerHand.indexOf(valueToPlayFromHand));
+        selectedBuildingPile.addFirst(playedCard);
+
+
+        //refill hand if played till empty
+        if (currentPlayerHand.isEmpty()) {
+            if (drawPile.isEmpty()) notifyObservers(new GameEventWrapper(GameEvent.DRAW_PILE_EMPTY));
+            else refillHand(currentPlayerHand, drawPile);
+        }
+
+        //clears pile if full
+        clearBuildingPileIfFull(selectedBuildingPile);
+
+        return new GameEventWrapper(GameEvent.MOVE_MADE, playerMove);
+    }
 
 
     /**
@@ -405,7 +431,7 @@ public class SkipBo {
         discardPiles = new ArrayList<>();
         buildingPiles = new ArrayList<>();
 
-        //initialise drawPile
+        //initialise drawPile then shuffle
         for (int sets = 0; sets < NUMBER_OF_SETS; sets++) {
             for (int cardNumber = LOWEST_CARD_VALUE; cardNumber < HIGHEST_CARD_VALUE + 1; cardNumber++) {
                 drawPile.add(cardNumber);
@@ -419,7 +445,7 @@ public class SkipBo {
         Collections.shuffle(drawPile);
 
 
-        //set up buildingPiles
+        //set up empty buildingPiles
 
         for (int buildingPile = 0; buildingPile < BUILDING_PILES_COUNT; buildingPile++) {
             buildingPiles.add(new ArrayList<Integer>());
@@ -443,18 +469,12 @@ public class SkipBo {
                 stockPiles.get(player).add(drawPile.remove(0));
             }
 
-            if (stockPiles.get(player).size() != noOfCardsDealt) {
-                throw new IllegalStateException(String.format("Player %d's stockpile is size %d instead of %d", player, stockPiles.get(player).size(), noOfCardsDealt));
-            }
 
 
 
             //distribute starting hand
             for (int draw = 0; draw < MAX_DRAW; draw++) {
                 playerHands.get(player).add(drawPile.remove(0));
-            }
-            if (playerHands.get(player).size() != MAX_DRAW) {
-                throw new IllegalStateException(String.format("Player %d's starting hand is size %d instead of %d", player, playerHands.get(player).size(), MAX_DRAW));
             }
 
 

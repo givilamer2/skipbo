@@ -9,8 +9,8 @@ public class Server {
         startServer(port, autostartPlayers);
     }
 
-    public static void startServer(int port, int autostart) {
-        ServerLobbyManager serverLobbyManager = new ServerLobbyManager(autostart);
+    public static void startServer(int port, int autostartPlayers) {
+        ServerLobbyManager serverLobbyManager = new ServerLobbyManager(autostartPlayers);
         serverLobbyManager.start();
         ServerListener serverListener = new ServerListener(port, serverLobbyManager);
         serverListener.listenForClients();

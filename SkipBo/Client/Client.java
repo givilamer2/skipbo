@@ -29,7 +29,9 @@ public class Client {
 
     public static void startHumanClient(String server_address, int port, boolean skipName) throws IOException {
         ClientListener clientListener = new ClientListener (server_address, port, reconnect_interval_seconds);
-        ClientController clientController = new ClientController(clientListener.getServerConn(), skipName, false, false);
+        ClientsServerHandler clientsServerHandler = new ClientsServerHandler(clientListener.getServerConn());
+
+        ClientController clientController = new ClientController(clientsServerHandler, skipName, false, false);
         clientController.start();
     }
 
@@ -37,7 +39,9 @@ public class Client {
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             for (int i = 0; i < numOfBots; i++) {
                 ClientListener clientListener = new ClientListener (server_address, port, reconnect_interval_seconds);
-                ClientController clientController = new ClientController(clientListener.getServerConn(), true, true, muteMoveMessages);
+                ClientsServerHandler clientsServerHandler = new ClientsServerHandler(clientListener.getServerConn());
+
+                ClientController clientController = new ClientController(clientsServerHandler, true, true, muteMoveMessages);
                 executor.submit(clientController::start);
                 System.out.println("%d. %s started.".formatted(i+1, clientController.getPlayer().name));
             }

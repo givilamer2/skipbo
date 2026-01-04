@@ -2,7 +2,7 @@ package SkipBo.Common.ServerToClient;
 
 import SkipBo.Common.Player;
 import SkipBo.Common.Utils;
-import SkipBo.Server.SkipBo;
+import SkipBo.Server.Skipbo;
 
 import java.io.Serializable;
 import java.util.List;
@@ -23,7 +23,7 @@ public class PlayerTurnInfo implements Serializable {
     public final int winningPlayerIndex;
     public final List<Integer> remainingStockPileCards;
 
-    public PlayerTurnInfo(SkipBo skipBo, Player playerInfo) {
+    public PlayerTurnInfo(Skipbo skipBo, Player playerInfo) {
         this.currentPlayerIndex = skipBo.currentPlayerIndex;
         this.startingPlayerIndex = skipBo.startingPlayerIndex;
         this.gameID = skipBo.gameID;
