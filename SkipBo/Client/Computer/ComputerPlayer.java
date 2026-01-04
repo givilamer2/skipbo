@@ -6,6 +6,7 @@ import SkipBo.Common.ClientToServer.PlayerMove;
 import SkipBo.Common.Player;
 import SkipBo.Common.GameEvent;
 import SkipBo.Common.ClientToServer.PlayerMoveType;
+import SkipBo.Common.Utils;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -15,7 +16,7 @@ import java.util.concurrent.TimeUnit;
 
 public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
 
-    private final Player playerInfo;
+    private final Player bot;
     private final ClientController clientController;
     private ClientModel m;
 
@@ -28,13 +29,13 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
     public ComputerPlayer(ClientController clientController, boolean muteMoveMessages) {
         this.clientController = clientController;
         this.muteMoveMessages = muteMoveMessages;
-        this.playerInfo = new Player(true);
+        this.bot = new Player(true);
     }
 
 
     @Override
     public Player getPlayer() {
-        return playerInfo;
+        return bot;
     }
 
     @Override
@@ -86,7 +87,7 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
                     }
                     if (chosenDiscardPileIndex == -1) chosenDiscardPileIndex = 0;
                     var args = Arrays.asList(highestCardValue, chosenDiscardPileIndex);
-                    PlayerMove playerMove = new PlayerMove(m.playerInfoYou.playerID, PlayerMoveType.DISCARD, args);
+                    PlayerMove playerMove = new PlayerMove(m.playerYou.playerID, PlayerMoveType.DISCARD, args);
 
 
                     if (!muteMoveMessages)
@@ -102,7 +103,17 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
 
 
             }
-            case GAME_OVER -> handleShutDown(gameEvent);
+            case GAME_OVER -> {
+                Player winningPlayer = m.playerInfoList.get(m.winningPlayerIndex);
+                if (!winningPlayer.equals(m.playerYou)) {
+                    botPrint("lost to %s with total points of %d.".formatted(winningPlayer.name, m.winningScore));
+                }
+                else {
+                    botPrint("won with total points of %d.".formatted(m.winningScore));
+
+                }
+                handleShutDown(gameEvent);
+            }
             default -> {
 
             }
@@ -136,7 +147,7 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
         catch (InterruptedException e) {
             throw new RuntimeException(e);
         }
-        PlayerMove chatMove = new PlayerMove(m.playerInfoYou.playerID, PlayerMoveType.CHAT, Arrays.asList(getRandomResponse()));
+        PlayerMove chatMove = new PlayerMove(m.playerYou.playerID, PlayerMoveType.CHAT, Arrays.asList(getRandomResponse()));
         clientController.sendPlayerMove(chatMove);
     }
 
@@ -150,7 +161,7 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
     }
 
     private void botPrint(String msg) {
-        System.out.println(playerInfo.name + ": " + msg);
+        System.out.println("Game %s %s: %s".formatted(Utils.formatUUID(m.gameID), bot.name, msg));
     }
 
     @Override

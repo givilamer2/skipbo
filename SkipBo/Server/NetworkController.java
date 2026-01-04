@@ -5,7 +5,41 @@ import SkipBo.Common.NetworkError;
 
 public interface NetworkController {
 
+
+
+    /**
+     * Handles incoming {@link ClientPayload} from {@link ServersClientHandler}
+     *
+     * <p><b>@Requires</b></p>
+     * <ul>
+     *   <li>{@code clientPayload != null}</li>
+     * </ul>
+     *
+     * <p><b>@Ensures</b></p>
+     * <ul>
+     *   <li> {@code troubleCausingClient} is disconnected </li>
+     * </ul>
+     *
+     */
+
     void processClientPayload(ClientPayload clientPayload);
 
+
+
+    /**
+     * Handles {@link NetworkError} from {@link ServersClientHandler}
+     *
+     * <p><b>@Requires</b></p>
+     * <ul>
+     *   <li>{@code networkError != null}</li>
+     *   <li>{@code troubleCausingClient != null}</li>
+     * </ul>
+     *
+     * <p><b>@Ensures</b></p>
+     * <ul>
+     *   <li> {@code troubleCausingClient} is disconnected </li>
+     * </ul>
+     *
+     */
     void handleNetworkError(NetworkError networkError, ServersClientHandler serversClientHandler);
 }

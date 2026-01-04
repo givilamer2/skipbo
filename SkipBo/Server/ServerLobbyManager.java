@@ -179,6 +179,10 @@ public class ServerLobbyManager extends Thread implements NetworkController {
     }
 
 
+    /**
+     * @implSpec <p><b>@Ensures</b> </p> everyone in the lobby is notified but only the problematic client is disconnected
+     */
+
     @Override
     public void handleNetworkError(NetworkError networkError, ServersClientHandler serversClientHandler) {
         Player playerInfo = serversClientHandler.getPlayer();

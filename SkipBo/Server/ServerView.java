@@ -28,6 +28,11 @@ public class ServerView implements SkipBoObserver {
         printGameMessage(ANSI.RED +  networkError + ANSI.RESET + ". Game will now end for all players in Game "+ Utils.formatUUID(serverGameController.getGameID()));
     }
 
+
+    /**
+     * @implSpec <b>@Ensures</b> game events are displayed properly
+     */
+
     @Override
     public void handleSkipBoEvent(SkipBo skipBo, GameEventWrapper gameEventWrapper) {
         var gameEvent = gameEventWrapper.gameEvent();
@@ -43,6 +48,13 @@ public class ServerView implements SkipBoObserver {
             case GameEvent.TURN_ENDED -> "Turn has ended for Player %s".formatted(playerName);
             case GameEvent.TURN_STARTED -> "Turn has started for Player %s".formatted(playerName);
             case GameEvent.GAME_OVER ->  "GAME OVER\nCongratulations! Player %s has won with a winning score of %d!".formatted(playerName, skipBo.winningScore);
+            case GameEvent.MOVE_MADE -> {
+                PlayerMove playerMove = gameEventWrapper.playerMove();
+                UUID playerIDToFind = playerMove.PlayerID();
+                String targetedPlayerName = Player.findPlayerFromID(skipBo.playerList, playerIDToFind).name;
+                yield "%s made a move: %s".formatted(targetedPlayerName, playerMove);
+            }
+
             default -> playerName + ": " + gameEvent.toString();
         };
         printGameMessage(text_output);

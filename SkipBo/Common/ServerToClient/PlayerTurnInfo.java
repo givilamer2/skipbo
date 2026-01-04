@@ -21,6 +21,7 @@ public class PlayerTurnInfo implements Serializable {
 
     public final int winningScore;
     public final int winningPlayerIndex;
+    public final List<Integer> remainingStockPileCards;
 
     public PlayerTurnInfo(SkipBo skipBo, Player playerInfo) {
         this.currentPlayerIndex = skipBo.currentPlayerIndex;
@@ -34,6 +35,7 @@ public class PlayerTurnInfo implements Serializable {
         this.playerInfoList = List.copyOf(skipBo.playerList);
         this.buildingPiles = List.copyOf(skipBo.buildingPiles);
         this.discardPiles = List.copyOf(skipBo.discardPiles);
+        this.remainingStockPileCards = skipBo.getRemainingStockPileCards();
     }
 
     public PlayerTurnInfo(PlayerTurnInfo playerTurnInfo) {
@@ -48,6 +50,7 @@ public class PlayerTurnInfo implements Serializable {
         this.playerInfoList = List.copyOf(playerTurnInfo.playerInfoList);
         this.buildingPiles = (List<List<Integer>>) Utils.deepCopy(playerTurnInfo.buildingPiles);
         this.discardPiles = (List<List<List<Integer>>>) Utils.deepCopy(playerTurnInfo.discardPiles);
+        this.remainingStockPileCards =  List.copyOf(playerTurnInfo.remainingStockPileCards);
     }
 
 

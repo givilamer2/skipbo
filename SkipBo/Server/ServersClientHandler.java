@@ -45,6 +45,10 @@ public class ServersClientHandler {
         this.networkController = networkController;
     }
 
+    public NetworkController getNetworkController() {
+        return networkController;
+    }
+
     private void startServerHandler() {
         es.submit(this::startUninterruptibleListeningThread);
         es.submit(this::serverPayloadOutThread);

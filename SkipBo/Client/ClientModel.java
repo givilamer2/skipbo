@@ -15,7 +15,7 @@ public class ClientModel {
 
 
     //set on client bootup
-    public final Player playerInfoYou;
+    public final Player playerYou;
 
 
     public List<Player> playerInfoList;
@@ -41,6 +41,8 @@ public class ClientModel {
 
     public UUID gameID;
 
+    public List<Integer> remainingStockPileCards;
+
     private final List<ClientModelObserver> clientModelObservers = new ArrayList<>();
 
     public void addObserver(ClientModelObserver clientModelObserver) {
@@ -54,8 +56,8 @@ public class ClientModel {
 
         }
     }
-    public ClientModel(Player playerInfoYou) {
-        this.playerInfoYou = playerInfoYou;
+    public ClientModel(Player playerYou) {
+        this.playerYou = playerYou;
     }
 
 
@@ -68,7 +70,7 @@ public class ClientModel {
         playerNames = new ArrayList<>();
         for (int playerIndex = 0; playerIndex < playerTurnInfo.playerInfoList.size(); playerIndex++) {
             Player playerInfo = playerTurnInfo.playerInfoList.get(playerIndex);
-            if (playerInfo.playerID.equals(playerInfoYou.playerID)) yourPlayerIndex = playerIndex;
+            if (playerInfo.playerID.equals(playerYou.playerID)) yourPlayerIndex = playerIndex;
             playerNames.add(playerInfo.name);
 
         }
@@ -87,6 +89,7 @@ public class ClientModel {
         winningScore = playerTurnInfo.winningScore;
         winningPlayerIndex = playerTurnInfo.winningPlayerIndex;
         gameID = playerTurnInfo.gameID;
+        remainingStockPileCards = playerTurnInfo.remainingStockPileCards;
 
         updateObservers();
 

@@ -10,8 +10,23 @@ import SkipBo.Common.Player;
 import SkipBo.Common.ServerToClient.ServerPayload;
 
 import java.io.IOException;
+import java.net.Socket;
 import java.util.ArrayList;
 import java.util.List;
+
+
+/**
+ * Handles all incoming payloads from server and outgoing responses from Player
+ *
+ * <p><b>@Invariant</b></p>
+ * <ul>
+ *   <li> {@link ClientModel} is always updated with the latest state from server </li>
+ *   <li> {@link PlayerMoveType.Scope} is always correct (in-game/lobby) </li>
+ *   <li> {@code runningThreadList} contains the blocking threads of ServerListener and PlayerInput) </li>
+ * </ul>
+ *
+ */
+
 
 public class ClientController extends Thread {
 
@@ -21,29 +36,31 @@ public class ClientController extends Thread {
 
     private volatile PlayerMoveType.Scope currentScope;
 
-
-    public PlayerMoveType.Scope getCurrentScope() {
-        return currentScope;
-    }
-
-    public void setCurrentScope(PlayerMoveType.Scope currentScope) {
-        this.currentScope = currentScope;
-    }
-
-
-    public Player getPlayer() {
-        return clientModel.playerInfoYou;
-    }
-
     private final List<Thread> runningThreadList = new ArrayList<>();
 
 
     /**
      * Creates Player_Info, creates Model and stores Player_Info in it, creates Skip-Bo Player and set it to observe Model
      * finally creates ClientServerHandler and initialises in/out streams (BUT NOT USED YET)
+     *
+     *
+     * <h6>@Requires</h6>
+     * <ul>
+     *   <li>{@code serverConnection is valid}</li>
+     *   <li>{@code params != null}</li>
+     * </ul>
+     *
+     * <h6>@Ensures</h6>
+     * <ul>
+     *   <li>{@link SkipBoPlayer} is created </li>
+     *   <li>{@link ClientModel} is created and updated with current player info, and observed by SkipBoPlayer </li>
+     *   <li>{@link ClientsServerHandler} is created </li>
+     * </ul>
+     *
+     *
      */
 
-    public ClientController(ClientListener clientListener, boolean skipName, boolean isBot, boolean muteMoveMessages) throws IOException {
+    public ClientController(Socket serverConnection, boolean skipName, boolean isBot, boolean muteMoveMessages) throws IOException {
         if (isBot) {
             this.skipBoPlayer = new ComputerPlayer(this, muteMoveMessages);
         }
@@ -52,9 +69,27 @@ public class ClientController extends Thread {
         }
         this.clientModel = new ClientModel(skipBoPlayer.getPlayer());
         clientModel.addObserver((ClientModelObserver) skipBoPlayer);
-        this.clientsServerHandler = new ClientsServerHandler(clientListener.getServerConn(), this);
+        this.clientsServerHandler = new ClientsServerHandler(serverConnection, this);
     }
 
+
+
+    /**
+     * Handles incoming {@link ServerPayload} from {@link ClientsServerHandler}
+     *
+     * <p><b>@Requires</b></p>
+     * <ul>
+     *   <li>{@code serverPayload != null}</li>
+     * </ul>
+     *
+     * <p><b>@Ensures</b></p>
+     * <ul>
+     *   <li> serverPayload is processed and displayed properly </li>
+     *   <li> Scope and game state are updated accordingly </li>
+     *   <li> if serverPayload signals a game ending event, client is terminated </li>
+     * </ul>
+     *
+     */
 
     public void handleServerPayload(ServerPayload serverPayload) {
         String message = serverPayload.message();
@@ -90,27 +125,91 @@ public class ClientController extends Thread {
 
     }
 
+
+    /**
+     * Sends validated {@link ClientPayload} to {@link ClientsServerHandler}
+     *
+     * <p><b>@Requires</b></p>
+     * <ul>
+     *   <li>{@code playerMove != null}</li>
+     * </ul>
+     *
+     * <p><b>@Ensures</b></p>
+     * <ul>
+     *   <li> {@link PlayerMove} is wrapped properly to {@link ClientPayload} and forwarded to {@link ClientsServerHandler} </li>
+     * </ul>
+     *
+     */
+
     public void sendPlayerMove(PlayerMove playerMove) {
         ClientPayload clientPayload = new ClientPayload(clientModel.gameID, playerMove, null);
         clientsServerHandler.sendObject(clientPayload);
     }
+
+
+    /**
+     * Shuts down everything linked to the current Player-Client (server-conn, model, player)
+     *
+     * <p><b>@Requires</b></p>
+     * <ul>
+     *   <li>{@code networkError != null}</li>
+     * </ul>
+     *
+     * <p><b>@Ensures</b></p>
+     * <ul>
+     *   <li> All running threads that power current {@link SkipBoPlayer} are killed </li>
+     *   <li> Reason is processed properly by {@link SkipBoPlayer}</li>
+     * </ul>
+     *
+     */
 
     public void killEverything(GameEvent networkError) {
         skipBoPlayer.handleShutDown(networkError);
         shutDownClient();
     }
 
-    private void shutDownClient() {
-        for (Thread thread : runningThreadList) {
-            thread.interrupt();
-        }
+
+    /**
+     * Returns current scope (game state lobby/in-game) for display purposes
+     *
+     * <p><b>@Ensures</b></p>
+     * <ul>
+     *   <li> currentScope != null </li>
+     * </ul>
+     *
+     */
+
+    public PlayerMoveType.Scope getCurrentScope() {
+        return currentScope;
+    }
+
+
+    /**
+     * Returns current Player
+     *
+     * <p><b>@Ensures</b></p>
+     * <ul>
+     *   <li> Player != null </li>
+     * </ul>
+     *
+     */
+
+    public Player getPlayer() {
+        return clientModel.playerYou;
     }
 
     /**
+     * Officially joins game
+     *
+     * <p><b>@Ensures</b></p>
+     * <ul>
+     *   <li> Handshake with server is done </li>
+     *   <li> Server Listening thread and Player thread are started and stored </li>
+     * </ul>
      *
      */
     public void joinGame() {
-        if (!clientsServerHandler.initialiseHandshake(clientModel.playerInfoYou)) {
+        if (!clientsServerHandler.initialiseHandshake(clientModel.playerYou)) {
             killEverything(GameEvent.HANDSHAKE_FAILED);
             return;
         }
@@ -121,13 +220,18 @@ public class ClientController extends Thread {
         Thread outThread = new Thread(skipBoPlayer::startPlayer);
         outThread.start();
         runningThreadList.add(outThread);
-
-
     }
 
 
     public void run() {
         joinGame();
+    }
+
+
+    private void shutDownClient() {
+        for (Thread thread : runningThreadList) {
+            thread.interrupt();
+        }
     }
 
 }

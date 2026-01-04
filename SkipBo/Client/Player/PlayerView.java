@@ -42,7 +42,7 @@ public class PlayerView implements ClientModelObserver {
             }
             case YOUR_TURN -> {
                 printGameStateNoMenu();
-                printServerMessage("It is your turn, %s!".formatted(m.playerInfoYou.name));
+                printServerMessage("It is your turn, %s!".formatted(m.playerYou.name));
                 printUserPrompt();
             }
             case OPPONENT_TURN -> {
@@ -53,8 +53,14 @@ public class PlayerView implements ClientModelObserver {
             }
 
             case GAME_OVER -> {
-                Player winningPlayerInfo = m.playerInfoList.get(m.winningPlayerIndex);
-                printServerMessage("GAME OVER\nCongratulations! Player %s has won with a winning score of %d!\n".formatted(winningPlayerInfo.name, m.winningScore));
+                Player winningPlayer = m.playerInfoList.get(m.winningPlayerIndex);
+                if (winningPlayer.equals(m.playerYou)) {
+                    printServerMessage("GAME OVER\nCongratulations! You won with a winning score of %d!\n".formatted(m.winningScore));
+                }
+                else {
+                    printServerMessage("GAME OVER\nCongratulations! Player %s has won with a winning score of %d!\n".formatted(winningPlayer.name, m.winningScore));
+
+                }
             }
             default -> {
                 GameEvent.Type eventType = gameEvent.getEventType();
@@ -148,11 +154,11 @@ public class PlayerView implements ClientModelObserver {
         var playerDiscardPile = m.playersDiscardPiles.get(playerIndex);
         for (int discardPileIndex = 0; discardPileIndex < playerDiscardPile.size(); discardPileIndex++) {
             var discardPile = playerDiscardPile.get(discardPileIndex);
-            out.printf("Discard pile %d (Top to bottom):%s \n", discardPileIndex, discardPile);
+            out.printf("Discard pile %d: %s \n", discardPileIndex, discardPile.reversed());
         }
 
 
-        out.println("\nTop Card: [%d]".formatted(m.playersVisibleStockPileCards.get(playerIndex)));
+        out.println("\nTop Card (%d remain): [%d]".formatted(m.remainingStockPileCards.get(playerIndex) ,m.playersVisibleStockPileCards.get(playerIndex)));
         //print your hand
         if (playerIndex == m.yourPlayerIndex){
             out.println("Your hand: "+ m.yourHand);
@@ -163,7 +169,7 @@ public class PlayerView implements ClientModelObserver {
         out.println("Building Piles: ");
         for (int buildingPileIndex = 0; buildingPileIndex < m.buildingPiles.size(); buildingPileIndex++) {
             var buildingPile = m.buildingPiles.get(buildingPileIndex);
-            out.printf("Building pile %d: %s\n", buildingPileIndex, buildingPile);
+            out.printf("Building pile %d: %s\n", buildingPileIndex, buildingPile.reversed());
         }
     }
 
