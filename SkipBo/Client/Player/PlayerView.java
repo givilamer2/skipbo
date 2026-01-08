@@ -47,7 +47,7 @@ public class PlayerView implements ClientModelObserver {
             }
             case YOUR_TURN -> {
                 printGameStateNoMenu();
-                printServerMessage("It is your turn, %s!".formatted(m.playerYou.name));
+                printServerMessage("It is your turn, %s!".formatted(m.playerYou.getFormattedName()));
                 printUserPrompt();
             }
             case OPPONENT_TURN -> {
@@ -63,7 +63,7 @@ public class PlayerView implements ClientModelObserver {
                     printServerMessage("GAME OVER\nCongratulations! You won with a winning score of %d!\n".formatted(m.winningScore));
                 }
                 else {
-                    printServerMessage("GAME OVER\nCongratulations! Player %s has won with a winning score of %d!\n".formatted(winningPlayer.name, m.winningScore));
+                    printServerMessage("GAME OVER\nCongratulations! Player %s has won with a winning score of %d!\n".formatted(winningPlayer.getFormattedName(), m.winningScore));
 
                 }
             }
@@ -205,7 +205,7 @@ public class PlayerView implements ClientModelObserver {
     private void printGameStartAndPlayOrder() {
         String gameStartMessage = "Game has started with %d players!\n".formatted(m.playerInfoList.size());
         Collections.rotate(new ArrayList<>(m.playerInfoList), -m.startingPlayerIndex);
-        gameStartMessage += "Play order: %s\n".formatted(m.playerInfoList.stream().map(p->p.name).collect(Collectors.joining(" -> ")));
+        gameStartMessage += "Play order: %s\n".formatted(m.playerInfoList.stream().map(p-> p.getFormattedName()).collect(Collectors.joining(" -> ")));
         printServerMessage(gameStartMessage);
     }
 

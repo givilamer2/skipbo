@@ -38,7 +38,7 @@ public class ServerView implements SkipBoObserver {
      */
     static String formatPlayerChatMessage(PlayerMove playerMove, Player playerInfo) {
         String chat_message = String.join(" ", playerMove.arguments());
-        return "(CHAT) %s: %s".formatted(playerInfo.name, chat_message);
+        return "(CHAT) %s: %s".formatted(playerInfo.getFormattedName(), chat_message);
     }
 
     /**
@@ -60,12 +60,12 @@ public class ServerView implements SkipBoObserver {
     public void handleSkipBoEvent(Skipbo skipBo, GameEventWrapper gameEventWrapper) {
         var gameEvent = gameEventWrapper.gameEvent();
         String playerName = "";
-        if (gameEventWrapper.playerInfo() != null) playerName = gameEventWrapper.playerInfo().name;
+        if (gameEventWrapper.playerInfo() != null) playerName = gameEventWrapper.playerInfo().getFormattedName();
 
         String text_output = switch (gameEvent) {
             case GameEvent.GAME_STARTED -> {
                 yield "Game has started with %d players: %s".formatted(skipBo.numOfPlayers, skipBo.playerList.stream()
-                                                                                                             .map((p) ->p.name)
+                                                                                                             .map((p) -> p.getFormattedName())
                                                                                                              .toList());
             }
             case GameEvent.TURN_ENDED -> "Turn has ended for Player %s".formatted(playerName);
@@ -74,7 +74,7 @@ public class ServerView implements SkipBoObserver {
             case GameEvent.MOVE_MADE -> {
                 PlayerMove playerMove = gameEventWrapper.playerMove();
                 UUID playerIDToFind = playerMove.PlayerID();
-                String targetedPlayerName = Player.findPlayerFromID(skipBo.playerList, playerIDToFind).name;
+                String targetedPlayerName = Player.findPlayerFromID(skipBo.playerList, playerIDToFind).getFormattedName();
                 yield "%s made a move: %s".formatted(targetedPlayerName, playerMove);
             }
 

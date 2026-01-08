@@ -118,8 +118,8 @@ public class PlayerTUI  implements SkipBoPlayer, ClientModelObserver {
             playerView.printInputMessage("Enter Player name: ");
             try {
                 String playerName = bufferedReader.readLine();
-                if (playerName.contains(Utils.delimiter)) {
-                    playerView.printInputMessage("Name cannot contain this character:[%s]".formatted(Utils.delimiter));
+                if (!Player.playerNameValid(playerName)) {
+                    playerView.printErrorMessage(SyntaxValidationError.INVALID_NAME.errorMessage);
                 }
                 else {
                     return playerName;
@@ -148,7 +148,7 @@ public class PlayerTUI  implements SkipBoPlayer, ClientModelObserver {
         if (input.isBlank()) {
             throw new InvalidSyntaxException(SyntaxValidationError.BLANK_INPUT);
         }
-        List<String> input_args = new ArrayList<>(List.of(input.split(Utils.delimiter)));
+        List<String> input_args = Utils.splitCommand(input);
         String command = input_args.removeFirst().toLowerCase();
 
         //validate command

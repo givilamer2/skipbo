@@ -6,7 +6,7 @@ public enum SyntaxValidationError {
     INVALID_ARGS_SIZE ("Number of arguments given does not match required ones"),
     INVALID_ARGS_TYPE ("Invalid argument type"),
     INVALID_SCOPE("Command is not supported at the moment"),
-    NAME_NO_SPACES("Player name cannot have spaces");
+    INVALID_NAME("Player name must be alphanumeric with only underscores and dashes"),;
 
     SyntaxValidationError(String errorMessage) {
         this.errorMessage = errorMessage;

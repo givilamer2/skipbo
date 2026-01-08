@@ -113,7 +113,7 @@ public class ServersClientHandler {
 
 
     private void handleNetworkError (NetworkError networkError) {
-        Utils.debugPrint("CLIENT HANDLER %s: got new termination event %s from %s".formatted(this.player.name ,networkError.toString() , Thread.currentThread().getName()));
+        Utils.debugPrint("CLIENT HANDLER %s: got new termination event %s from %s".formatted(this.player.getFormattedName(),networkError.toString() , Thread.currentThread().getName()));
         networkController.handleNetworkError(networkError, this);
 
     }
@@ -143,11 +143,11 @@ public class ServersClientHandler {
     private void startUninterruptibleListeningThread(){
         while (true){
             try {
-                Object object = objectIn.readObject();
+                Object object = getIncomingObject();
                 inQueue.put(object);
             }
             catch (IOException e) {
-                Utils.debugPrint("Client Handler's listener for  %s permanently closed due to connection lost".formatted(player.name));
+                Utils.debugPrint("Client Handler's listener for  %s permanently closed due to connection lost".formatted(player.getFormattedName()));
                 handleNetworkError(NetworkError.CLIENT_DISCONNECTED);
                 return;
             }
@@ -155,7 +155,7 @@ public class ServersClientHandler {
                 throw new RuntimeException(e);
             }
             catch (InterruptedException e) {
-                Utils.debugPrint("Client Handler's listener thread for %s stopped".formatted(player.name));
+                Utils.debugPrint("Client Handler's listener thread for %s stopped".formatted(player.getFormattedName()));
                 Thread.currentThread().interrupt();
                 return;
             }

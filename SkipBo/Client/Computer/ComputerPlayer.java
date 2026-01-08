@@ -128,7 +128,7 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
             case GAME_OVER -> {
                 Player winningPlayer = m.playerInfoList.get(m.winningPlayerIndex);
                 if (!winningPlayer.equals(m.playerYou)) {
-                    botPrint("lost to %s with total points of %d.".formatted(winningPlayer.name, m.winningScore));
+                    botPrint("lost to %s with total points of %d.".formatted(winningPlayer.getFormattedName(), m.winningScore));
                 }
                 else {
                     botPrint("won with total points of %d.".formatted(m.winningScore));
@@ -197,7 +197,7 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
      * @requires msg != null
      */
     private void botPrint(String msg) {
-        System.out.println("Game %s %s: %s".formatted(Utils.formatUUID(m.gameID), bot.name, msg));
+        System.out.println("Game %s %s: %s".formatted(Utils.formatUUID(m.gameID), bot.getFormattedName(), msg));
     }
 
     @Override

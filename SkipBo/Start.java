@@ -18,7 +18,6 @@ public class Start {
      */
     public static void main(String[] args) throws IOException {
         String usage = "Usage: \n> server <port> [autostartPlayers]\n> client <address> <port> [name? (true/false)]\n> bot <address> <port> <numberOfBots> [mute move messages]";
-        System.out.println(usage);
         if (args.length == 0) {
             throw new IllegalArgumentException(usage);
         }

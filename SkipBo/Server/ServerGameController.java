@@ -80,15 +80,15 @@ public class ServerGameController extends Thread implements SkipBoObserver, Netw
     public void handleNetworkError(NetworkError networkError, ServersClientHandler troubleCausingClient) {
         if (gameEndTriggered) return;
         gameEndTriggered = true;
-        Player player_ = troubleCausingClient.getPlayer();
-        Utils.debugPrint("Game Controller %s: %s: %s".formatted(Utils.formatUUID(skipBo.gameID), player_.name, networkError));
+        Player player = troubleCausingClient.getPlayer();
+        Utils.debugPrint("Game Controller %s: %s: %s".formatted(Utils.formatUUID(skipBo.gameID), player.getFormattedName(), networkError));
         switch (networkError) {
             case CLIENT_DISCONNECTED -> {
                 GameEvent clientDisconnected = GameEvent.CLIENT_DISCONNECTED;
-                sendPayloadToAll(new ServerPayload(clientDisconnected, "%s disconnected. Terminating game".formatted(player_.name)));
+                sendPayloadToAll(new ServerPayload(clientDisconnected, "%s disconnected. Terminating game".formatted(player.getFormattedName())));
             }
             case INVALID_PAYLOAD -> {
-                sendPayloadToAll(new ServerPayload(GameEvent.INVALID_PAYLOAD, "%s sent an malformed payload. Terminating game.".formatted(player_.name)));
+                sendPayloadToAll(new ServerPayload(GameEvent.INVALID_PAYLOAD, "%s sent an malformed payload. Terminating game.".formatted(player.getFormattedName())));
             }
         }
         serverView.printGameEndingEvent(networkError);
@@ -174,7 +174,8 @@ public class ServerGameController extends Thread implements SkipBoObserver, Netw
                 String moveMadeMessage = null;
                 if (playerMove != null) {
                     UUID playerIDToFind = playerMove.PlayerID();
-                    String targetedPlayerName = Player.findPlayerFromID(playerToClientHandlers.keySet(), playerIDToFind).name;
+                    String targetedPlayerName = Player.findPlayerFromID(playerToClientHandlers.keySet(), playerIDToFind)
+                                                      .getFormattedName();
                     moveMadeMessage = "%s made a move: %s".formatted(targetedPlayerName, playerMove);
                 }
 

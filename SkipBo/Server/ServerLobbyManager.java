@@ -91,7 +91,9 @@ public class ServerLobbyManager extends Thread implements NetworkController {
     public void processClientPayload(ClientPayload clientPayload) {
         PlayerMove playerMove = clientPayload.playerMove();
         PlayerMoveType playerMoveType = playerMove.playerMoveType();
-        ServersClientHandler client = playerInfoToClientMap.get(new Player(playerMove.PlayerID()));
+        UUID incomingPlayerID = playerMove.PlayerID();
+        Player incomingPlayer = Player.findPlayerFromID(playerInfoToClientMap.keySet(), incomingPlayerID);
+        ServersClientHandler client = playerInfoToClientMap.get(incomingPlayer);
         Player playerInfo = client.getPlayer();
 
         switch (playerMoveType) {
@@ -129,7 +131,7 @@ public class ServerLobbyManager extends Thread implements NetworkController {
                 StringBuilder lobbyInfoBuilder = new StringBuilder("Waiting players:");
                 int i = 1;
                 for (String playerName : cleanPlayerNamesToClientMap.keySet()) {
-                    if (playerName.equals(playerInfo.getCleanName())) continue;
+                    if (playerName.equals(playerInfo.getName())) continue;
                     lobbyInfoBuilder.append("\n%d. %s".formatted(i, playerName));
                     i++;
                 }
@@ -143,7 +145,7 @@ public class ServerLobbyManager extends Thread implements NetworkController {
     private void removeClientFromLobbyNameList(ServersClientHandler clientToRemove) {
         lobbyClientList.remove(clientToRemove);
         playerInfoToClientMap.remove(clientToRemove.getPlayer());
-        cleanPlayerNamesToClientMap.remove(clientToRemove.getPlayer().getCleanName());
+        cleanPlayerNamesToClientMap.remove(clientToRemove.getPlayer().getName());
     }
 
     /**
@@ -158,12 +160,13 @@ public class ServerLobbyManager extends Thread implements NetworkController {
         InetAddress clientIPAddress = client_conn.getInetAddress();
         try  {
             ServersClientHandler newClient = new ServersClientHandler(client_conn, this);
-            String playerName = newClient.getPlayer().name;
+            Player player = newClient.getPlayer();
+            String playerName = player.getName();
             if (cleanPlayerNamesToClientMap.containsKey(playerName)) {
                 ServerView.printLobbyMessage("Name already exists.");
                 throw new IllegalArgumentException() ;
             }
-            ServerView.printLobbyMessage("%s: %s joined the lobby".formatted(clientIPAddress, playerName));
+            ServerView.printLobbyMessage("%s: %s joined the lobby".formatted(clientIPAddress, player.getFormattedName()));
             return newClient;
         }
         catch (IOException | ClassNotFoundException | IllegalArgumentException e) {
@@ -189,9 +192,11 @@ public class ServerLobbyManager extends Thread implements NetworkController {
         if (newClient == null) return;
         lobbyClientList.add(newClient);
         playerInfoToClientMap.put(newClient.getPlayer(), newClient);
-        cleanPlayerNamesToClientMap.put(newClient.getPlayer().getCleanName(), newClient);
-        broadcastToOneClient(GameEvent.LOBBY_JOINED, "Welcome to the lobby %s!".formatted(newClient.getPlayer().name), newClient);
-        broadcastToAllExceptOneClients(GameEvent.LOBBY_INFO, "Welcome to the lobby %s!".formatted(newClient.getPlayer().name), newClient);
+        cleanPlayerNamesToClientMap.put(newClient.getPlayer().getName(), newClient);
+        broadcastToOneClient(GameEvent.LOBBY_JOINED, "Welcome to the lobby %s!".formatted(newClient.getPlayer()
+                                                                                                   .getFormattedName()), newClient);
+        broadcastToAllExceptOneClients(GameEvent.LOBBY_INFO, "Welcome to the lobby %s!".formatted(newClient.getPlayer()
+                                                                                                           .getFormattedName()), newClient);
     }
 
     /**
@@ -203,7 +208,7 @@ public class ServerLobbyManager extends Thread implements NetworkController {
      */
     private void kickClientFromLobby(Player playerInfo, String message) {
         ServersClientHandler problemClient = playerInfoToClientMap.remove(playerInfo);
-        cleanPlayerNamesToClientMap.remove(playerInfo.getCleanName());
+        cleanPlayerNamesToClientMap.remove(playerInfo.getName());
         lobbyClientList.remove(problemClient);
         problemClient.killClient();
         broadcastToAllClients(GameEvent.LOBBY_INFO,message);
@@ -218,7 +223,7 @@ public class ServerLobbyManager extends Thread implements NetworkController {
     @Override
     public void handleNetworkError(NetworkError networkError, ServersClientHandler serversClientHandler) {
         Player playerInfo = serversClientHandler.getPlayer();
-        String playerName = playerInfo.name;
+        String playerName = playerInfo.getFormattedName();
         Utils.debugPrint("Lobby Manager: Network Error %s from %s".formatted(networkError, playerName));
         switch (networkError) {
             case CLIENT_DISCONNECTED -> kickClientFromLobby(playerInfo, "%s disconnected".formatted(playerName));

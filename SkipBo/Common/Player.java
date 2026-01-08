@@ -8,9 +8,30 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class Player implements Serializable {
-    public final String name;
+    private final String name;
     public final UUID playerID;
     public final boolean isComputer;
+
+    /**
+     * Create a player with the provided name, ID, and type.
+     *
+     * @param name player's display name
+     * @param playerID the UUID for the player
+     * @param isComputer whether the player is a computer
+     * @requires name != null
+     * @requires playerNameValid(name) == true (must be alphanumeric with underscores/dashes)
+     * @requires playerID != null
+     * @ensures this.name == name && this.playerID == playerID && this.isComputer == isComputer
+     */
+
+    public Player(String name, UUID playerID, boolean isComputer) {
+        if (!playerNameValid(name)) {
+            throw new RuntimeException(SyntaxValidationError.INVALID_NAME.errorMessage);
+        }
+        this.name = name;
+        this.playerID = playerID;
+        this.isComputer = isComputer;
+    }
 
     /**
      * Create an anonymous player with a provided playerID.
@@ -20,21 +41,105 @@ public class Player implements Serializable {
      * @ensures this.playerID == playerID
      */
     public Player(UUID playerID) {
-        this.name = null;
-        this.playerID = playerID;
-        this.isComputer = false;
+        this(null, playerID, false);
     }
 
     /**
-     * Return the player's name with ANSI color codes stripped.
+     * Create a computer player with a generated bot name.
      *
-     * @return cleaned player name
+     * @param isComputer whether the player is a computer
+     * @ensures name != null && playerID != null && this.isComputer == isComputer
+     */
+    public Player(boolean isComputer) {
+        String name = generateBotName();
+        this(name, Utils.generateUUID(name), isComputer);
+    }
+
+    /**
+     * Create a human player with a generated name.
+     *
+     * @ensures name != null && playerID != null
+     */
+    public Player() {
+        String name = generateRandomName();
+        this(generateRandomName(), Utils.generateUUID(name), false);
+    }
+
+    /**
+     * Create a human player with the provided name.
+     *
+     * @param name player's display name (must not contain spaces)
+     * @requires name != null
+     * @requires !name.contains(" ")
+     * @ensures this.name != null && this.playerID != null
+     */
+    public Player(String name) {
+        this(name, Utils.generateUUID(name), false);
+    }
+
+    /**
+     * Return the player's name
+     *
+     * @return player name
      * @requires name != null
      * @ensures \result != null
      */
-    public String getCleanName(){
-        return name.replaceAll("\u001B\\[[;\\d]*m", "");
+    public String getName(){
+        return name;
     }
+
+    @Override
+    public boolean equals(Object object) {
+        if (object == null || getClass() != object.getClass()) return false;
+        Player playerInfo = (Player) object;
+        return Objects.equals(playerID, playerInfo.playerID);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(playerID);
+    }
+
+    @Override
+    public String toString() {
+        final StringBuilder sb = new StringBuilder("Player_Info{");
+        sb.append("name='").append(getFormattedName()).append('\'');
+        sb.append(", playerID=").append(playerID);
+        sb.append(", isComputer=").append(isComputer);
+        sb.append('}');
+        return sb.toString();
+    }
+
+    /**
+     * Check if the provided UUID matches this player's ID.
+     *
+     * @param playerID the id to compare
+     * @return true if equal
+     * @requires playerID != null
+     * @ensures \result == Objects.equals(this.playerID, playerID)
+     */
+    public boolean samePlayerID(UUID playerID) {
+        return Objects.equals(this.playerID, playerID);
+    }
+
+
+    /**
+     * Find a player by UUID in an iterable of players.
+     *
+     * @param players iterable collection of players
+     * @param playerIDToFind the id to search for
+     * @return the matching player or null if not found
+     * @requires players != null
+     * @requires playerIDToFind != null
+     */
+    public static Player findPlayerFromID(Iterable<Player> players, UUID playerIDToFind){
+        for (Player player : players) {
+            if (player.playerID.equals(playerIDToFind)) return player;
+        }
+        return null;
+    }
+
+
 
     /**
      * Format a human-readable name with ANSI pencil color.
@@ -47,6 +152,7 @@ public class Player implements Serializable {
     private static String formatHumanName(String name) {
         return ANSI.PENCIL + name + ANSI.RESET;
     }
+    private static String formatBotName(String name) {return ANSI.PINK + name + ANSI.RESET;}
 
     /**
      * Generate a display name for computer players.
@@ -55,8 +161,19 @@ public class Player implements Serializable {
      * @ensures \result != null
      */
     private static String generateBotName() {
-        return ANSI.PINK + "BOT_" + generateRandomName() + ANSI.RESET;
+        return "BOT_" + generateRandomName();
     }
+
+
+    public String getFormattedName() {
+        if (isComputer){
+            return formatBotName(name);
+        }else{
+            return formatHumanName(name);
+        }
+    }
+
+
 
     /**
      * Generate a random name using adjective+noun+number.
@@ -95,97 +212,17 @@ public class Player implements Serializable {
 
 
     /**
-     * Create a human player with a generated name.
+     * Validate a player name against allowed characters.
      *
-     * @ensures name != null && playerID != null
-     */
-    public Player() {
-        this.name = formatHumanName(generateRandomName());
-        this.playerID = Utils.generateUUID(name);
-        this.isComputer = false;
-    }
-
-    /**
-     * Create a human player with the provided name.
-     *
-     * @param name player's display name (must not contain spaces)
+     * @param name the name to validate
+     * @return true if valid
      * @requires name != null
-     * @requires !name.contains(" ")
-     * @ensures this.name != null && this.playerID != null
      */
-    public Player(String name) {
-        if (name.contains(" ")) {
-            throw new RuntimeException(SyntaxValidationError.NAME_NO_SPACES.errorMessage);
-        }
-        this.name = formatHumanName(name);
-        this.playerID = Utils.generateUUID(name);
-        this.isComputer = false;
+
+    public static boolean playerNameValid(String name) {
+        return name != null && name.matches("[A-Za-z0-9_-]+");
     }
 
-
-
-    @Override
-    public boolean equals(Object object) {
-        if (object == null || getClass() != object.getClass()) return false;
-        Player playerInfo = (Player) object;
-        return Objects.equals(playerID, playerInfo.playerID);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hashCode(playerID);
-    }
-
-    /**
-     * Check if the provided UUID matches this player's ID.
-     *
-     * @param playerID the id to compare
-     * @return true if equal
-     * @requires playerID != null
-     * @ensures \result == Objects.equals(this.playerID, playerID)
-     */
-    public boolean samePlayerID(UUID playerID) {
-        return Objects.equals(this.playerID, playerID);
-    }
-
-
-    /**
-     * Create a computer player with a generated bot name.
-     *
-     * @param isComputer whether the player is a computer
-     * @ensures name != null && playerID != null && this.isComputer == isComputer
-     */
-    public Player(boolean isComputer) {
-        this.name = generateBotName();
-        this.isComputer = isComputer;
-        this.playerID = Utils.generateUUID(name);
-    }
-
-    @Override
-    public String toString() {
-        final StringBuilder sb = new StringBuilder("Player_Info{");
-        sb.append("name='").append(name).append('\'');
-        sb.append(", playerID=").append(playerID);
-        sb.append(", isComputer=").append(isComputer);
-        sb.append('}');
-        return sb.toString();
-    }
-
-    /**
-     * Find a player by UUID in an iterable of players.
-     *
-     * @param players iterable collection of players
-     * @param playerIDToFind the id to search for
-     * @return the matching player or null if not found
-     * @requires players != null
-     * @requires playerIDToFind != null
-     */
-    public static Player findPlayerFromID(Iterable<Player> players, UUID playerIDToFind){
-        for (Player player : players) {
-            if (player.playerID.equals(playerIDToFind)) return player;
-        }
-        return null;
-    }
 
 
 }

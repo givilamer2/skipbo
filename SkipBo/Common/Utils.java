@@ -1,11 +1,15 @@
 package SkipBo.Common;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Scanner;
 import java.util.UUID;
 
 public class Utils {
     public static boolean debug = false;
     public static final String delimiter = " ";
+    public static final String argsDelimiter = ",";
+    public static final String argDelimiter = ".";
 
     /**
      * Print a debug message to stdout when debug mode is enabled.
@@ -64,5 +68,29 @@ public class Utils {
                        }
                    })
                    .toList(); // creates an immutable copy
+    }
+
+
+    public static List<String> splitArgs (String argsString){
+        return new ArrayList<>(List.of(argsString.split("\\"+ Utils.argsDelimiter)));
+    }
+
+    public static List<String> splitArg (String argString){
+        return new ArrayList<>(List.of(argString.split("\\"+ Utils.argDelimiter)));
+    }
+
+    public static List<String> splitCommand (String commandStr){
+        return new ArrayList<>(List.of(commandStr.split( Utils.delimiter)));
+    }
+
+
+
+    public static void main(String[] args) {
+
+        Scanner scanner = new Scanner(System.in);
+        while (true) {
+            String input = scanner.nextLine();
+            System.out.println(splitCommand(input));
+        }
     }
 }

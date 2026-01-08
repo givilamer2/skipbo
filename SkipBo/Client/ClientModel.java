@@ -95,7 +95,7 @@ public class ClientModel {
         for (int playerIndex = 0; playerIndex < playerTurnInfo.playerInfoList.size(); playerIndex++) {
             Player playerInfo = playerTurnInfo.playerInfoList.get(playerIndex);
             if (playerInfo.playerID.equals(playerYou.playerID)) yourPlayerIndex = playerIndex;
-            playerNames.add(playerInfo.name);
+            playerNames.add(playerInfo.getName());
 
         }
         numOfPlayers = playerNames.size();

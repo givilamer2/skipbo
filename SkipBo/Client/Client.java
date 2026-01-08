@@ -1,8 +1,6 @@
 package SkipBo.Client;
 
 import java.io.IOException;
-import java.net.Socket;
-import java.util.Scanner;
 import java.util.concurrent.Executors;
 
 public class Client {
@@ -69,7 +67,7 @@ public class Client {
 
                 ClientController clientController = new ClientController(clientsServerHandler, true, true, muteMoveMessages);
                 executor.submit(clientController::start);
-                System.out.println("%d. %s started.".formatted(i+1, clientController.getPlayer().name));
+                System.out.println("%d. %s started.".formatted(i+1, clientController.getPlayer().getFormattedName()));
             }
         }
 
