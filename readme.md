@@ -32,3 +32,7 @@ The game is played via a TUI, with ASCII formatting to make elements more distin
 5. Computer Player, You should have a computer player to play with. This player should at least only do valid actions
 
 There is a computer bot client that can be started and then connected to the lobby, and players can choose to include that bot in the game by grabbing it. The bot simply discards, and has its own view so you can see the moves it makes. The bot client can host up infinitely many bots depending on the pcs' ram.
+
+
+
+Test Git Submission
