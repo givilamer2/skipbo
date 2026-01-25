@@ -133,7 +133,7 @@ public class Skipbo {
     }
 
     /**
-     * Initialises game with playerList and distributes card, need to add observers manually and start game via startGame()
+     * Initialises all game states to proper values by distributes cards, need to add observers manually and start game via startGame()
      * <h6>@Requires</h6>
      * <ul>
      *   <li>{@code clientList.size()} <= {@link Skipbo#MAX_PLAYERS} </li>
@@ -182,8 +182,7 @@ public class Skipbo {
             Player currentPlayer = playerList.get(currentPlayerIndex);
             
             //refill hand before the start of every turn
-            if (drawPile.isEmpty()) notifyObservers(new GameEventWrapper(GameEvent.DRAW_PILE_EMPTY));
-            else refillHand(playerHands.get(currentPlayerIndex), drawPile);
+            if (!drawPile.isEmpty()) refillHand(playerHands.get(currentPlayerIndex), drawPile);
 
 
             boolean turnEnded = false;
@@ -213,7 +212,7 @@ public class Skipbo {
 
         this.winningPlayerIndex = currentPlayerIndex;
         this.winningScore = calculateWinningScore();
-        notifyObservers(new GameEventWrapper(GameEvent.GAME_OVER));
+        notifyObservers(new GameEventWrapper(GameEvent.ROUND_OVER));
     }
 
 
@@ -404,8 +403,7 @@ public class Skipbo {
 
         //refill hand if played till empty
         if (currentPlayerHand.isEmpty()) {
-            if (drawPile.isEmpty()) notifyObservers(new GameEventWrapper(GameEvent.DRAW_PILE_EMPTY));
-            else refillHand(currentPlayerHand, drawPile);
+            if (!drawPile.isEmpty()) refillHand(currentPlayerHand, drawPile);
         }
 
         //clears pile if full

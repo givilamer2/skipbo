@@ -19,9 +19,10 @@ public class PlayerTurnInfo implements Serializable {
     public final int currentPlayerIndex;
     public final UUID gameID;
 
-    public final int winningScore;
+    public final int winningScore; //todo change this to winning scores
     public final int winningPlayerIndex;
     public final List<Integer> remainingStockPileCards;
+    public final int targetedPlayerIndex;
 
     /**
      * Create a PlayerTurnInfo by extracting state from the Skipbo game for the given player.
@@ -38,8 +39,9 @@ public class PlayerTurnInfo implements Serializable {
         this.gameID = skipBo.gameID;
         this.winningScore = skipBo.winningScore;
         this.winningPlayerIndex = skipBo.winningPlayerIndex;
+        this.targetedPlayerIndex = skipBo.playerList.indexOf(playerInfo);
 
-        this.playerHand = List.copyOf(skipBo.playerHands.get(skipBo.playerList.indexOf(playerInfo)));
+        this.playerHand = List.copyOf(skipBo.playerHands.get(targetedPlayerIndex));
         this.playersVisibleStockPileCards = skipBo.getVisibleStockPileCards();
         this.playerInfoList = List.copyOf(skipBo.playerList);
         this.buildingPiles = List.copyOf(skipBo.buildingPiles);
@@ -60,14 +62,16 @@ public class PlayerTurnInfo implements Serializable {
         this.gameID = playerTurnInfo.gameID;
         this.winningScore = playerTurnInfo.winningScore;
         this.winningPlayerIndex = playerTurnInfo.winningPlayerIndex;
+        this.targetedPlayerIndex = playerTurnInfo.targetedPlayerIndex;
 
-        this.playerHand = List.copyOf(playerTurnInfo.playerHand);
-        this.playersVisibleStockPileCards = List.copyOf(playerTurnInfo.playersVisibleStockPileCards);
-        this.playerInfoList = List.copyOf(playerTurnInfo.playerInfoList);
-        this.buildingPiles = (List<List<Integer>>) Utils.deepCopy(playerTurnInfo.buildingPiles);
-        this.discardPiles = (List<List<List<Integer>>>) Utils.deepCopy(playerTurnInfo.discardPiles);
-        this.remainingStockPileCards =  List.copyOf(playerTurnInfo.remainingStockPileCards);
+        this.playerHand = (playerTurnInfo.playerHand == null) ? null : List.copyOf(playerTurnInfo.playerHand);
+        this.playersVisibleStockPileCards = (playerTurnInfo.playersVisibleStockPileCards == null) ? null : List.copyOf(playerTurnInfo.playersVisibleStockPileCards);
+        this.playerInfoList = (playerTurnInfo.playerInfoList == null) ? null : List.copyOf(playerTurnInfo.playerInfoList);
+        this.buildingPiles = (playerTurnInfo.buildingPiles == null) ? null : (List<List<Integer>>) Utils.deepCopy(playerTurnInfo.buildingPiles);
+        this.discardPiles = (playerTurnInfo.discardPiles == null) ? null : (List<List<List<Integer>>>) Utils.deepCopy(playerTurnInfo.discardPiles);
+        this.remainingStockPileCards =  (playerTurnInfo.remainingStockPileCards == null) ? null : List.copyOf(playerTurnInfo.remainingStockPileCards);
     }
+
 
 
     @Override

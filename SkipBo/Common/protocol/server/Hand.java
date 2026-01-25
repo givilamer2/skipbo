@@ -1,6 +1,10 @@
 package SkipBo.Common.protocol.server;
 
+import SkipBo.Common.ServerToClient.PlayerTurnInfo;
 import SkipBo.Common.protocol.Command;
+import SkipBo.Common.protocol.common.Card;
+
+import java.util.List;
 
 /**
  * Server Command
@@ -9,10 +13,11 @@ import SkipBo.Common.protocol.Command;
 public class Hand implements Command {
 
     public static final String COMMAND = "HAND";
-    public String[] cards;
+    public List<String> cards;
 
-    public Hand(String[] cards){
-        this.cards = cards;
+
+    public Hand(PlayerTurnInfo playerTurnInfo) {
+        this.cards = playerTurnInfo.playerHand.stream().map(Card::toStringRepr).toList();
     }
     
     @Override

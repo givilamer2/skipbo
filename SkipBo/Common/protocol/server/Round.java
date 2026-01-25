@@ -1,5 +1,6 @@
 package SkipBo.Common.protocol.server;
 
+import SkipBo.Common.ServerToClient.PlayerTurnInfo;
 import SkipBo.Common.protocol.Command;
 
 import java.util.stream.Collectors;
@@ -16,6 +17,10 @@ public class Round implements Command {
 
     public Round(Score[] scores){
         this.scores = scores;
+    }
+
+    public Round(PlayerTurnInfo playerTurnInfo){
+//        this.scores = playerTurnInfo;
     }
 
     public static class Score {

@@ -1,6 +1,8 @@
 package SkipBo.Common.protocol.server;
 
+import SkipBo.Common.ServerToClient.PlayerTurnInfo;
 import SkipBo.Common.protocol.Command;
+import SkipBo.Common.protocol.common.Card;
 
 /**
  * Server Command
@@ -12,9 +14,11 @@ public class Stock implements Command {
     public String topCard;
     public String player;
 
-    public Stock(String player, String topCard){
-        this.player = player;
-        this.topCard = topCard;
+
+    public Stock(PlayerTurnInfo playerTurnInfo) {
+        var topCardInt = playerTurnInfo.playersVisibleStockPileCards.get(playerTurnInfo.targetedPlayerIndex);
+        this.topCard = Card.toStringRepr(topCardInt);
+        this.player = playerTurnInfo.playerInfoList.get(playerTurnInfo.targetedPlayerIndex).getName();
     }
     
     @Override

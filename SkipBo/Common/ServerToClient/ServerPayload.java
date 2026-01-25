@@ -1,16 +1,24 @@
 package SkipBo.Common.ServerToClient;
 
 import SkipBo.Common.Enums.GameEvent;
+import SkipBo.Common.protocol.Command;
+import SkipBo.Common.protocol.server.Hand;
+import SkipBo.Common.protocol.server.Start;
+import SkipBo.Common.protocol.server.Stock;
+import SkipBo.Common.protocol.server.Turn;
 
 import java.io.Serializable;
 
-public record ServerPayload(GameEvent gameEvent, String message, PlayerTurnInfo playerTurnInfo) implements Serializable {
+import static java.util.Arrays.stream;
+
+public record ServerPayload(GameEvent gameEvent, String message,
+                            PlayerTurnInfo playerTurnInfo) implements Serializable {
 
     /**
      * Create a ServerPayload with optional message and player turn info.
      *
-     * @param gameEvent the game event
-     * @param message optional message
+     * @param gameEvent      the game event
+     * @param message        optional message
      * @param playerTurnInfo optional player turn info
      * @requires gameEvent != null
      * @ensures this.gameEvent == gameEvent
@@ -28,10 +36,11 @@ public record ServerPayload(GameEvent gameEvent, String message, PlayerTurnInfo 
 
     }
 
+
     /**
      * Create a payload without a message.
      *
-     * @param gameEvent the game event
+     * @param gameEvent      the game event
      * @param playerTurnInfo optional player turn info
      * @requires gameEvent != null
      */
@@ -43,7 +52,7 @@ public record ServerPayload(GameEvent gameEvent, String message, PlayerTurnInfo 
      * Create a payload without player turn info.
      *
      * @param gameEvent the game event
-     * @param message optional message
+     * @param message   optional message
      * @requires gameEvent != null
      */
     public ServerPayload(GameEvent gameEvent, String message) {

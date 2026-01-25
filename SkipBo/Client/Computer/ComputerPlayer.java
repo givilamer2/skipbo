@@ -125,7 +125,7 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
 
 
             }
-            case GAME_OVER -> {
+            case ROUND_OVER -> {
                 Player winningPlayer = m.playerInfoList.get(m.winningPlayerIndex);
                 if (!winningPlayer.equals(m.playerYou)) {
                     botPrint("lost to %s with total points of %d.".formatted(winningPlayer.getFormattedName(), m.winningScore));

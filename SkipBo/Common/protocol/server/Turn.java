@@ -1,5 +1,6 @@
 package SkipBo.Common.protocol.server;
 
+import SkipBo.Common.ServerToClient.PlayerTurnInfo;
 import SkipBo.Common.protocol.Command;
 
 /**
@@ -11,8 +12,8 @@ public class Turn implements Command {
     public static final String COMMAND = "TURN";
     public String player;
 
-    public Turn(String player){
-        this.player = player;
+    public Turn(PlayerTurnInfo playerTurnInfo){
+        this.player = playerTurnInfo.playerInfoList.get(playerTurnInfo.currentPlayerIndex).getName();
     }
     
     @Override

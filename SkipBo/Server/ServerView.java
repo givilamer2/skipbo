@@ -70,7 +70,7 @@ public class ServerView implements SkipBoObserver {
             }
             case GameEvent.TURN_ENDED -> "Turn has ended for Player %s".formatted(playerName);
             case GameEvent.TURN_STARTED -> "Turn has started for Player %s".formatted(playerName);
-            case GameEvent.GAME_OVER ->  "GAME OVER\nCongratulations! Player %s has won with a winning score of %d!".formatted(playerName, skipBo.winningScore);
+            case GameEvent.ROUND_OVER ->  "GAME OVER\nCongratulations! Player %s has won with a winning score of %d!".formatted(playerName, skipBo.winningScore);
             case GameEvent.MOVE_MADE -> {
                 PlayerMove playerMove = gameEventWrapper.playerMove();
                 UUID playerIDToFind = playerMove.PlayerID();

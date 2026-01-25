@@ -84,15 +84,15 @@ public class ServerGameController extends Thread implements SkipBoObserver, Netw
         Utils.debugPrint("Game Controller %s: %s: %s".formatted(Utils.formatUUID(skipBo.gameID), player.getFormattedName(), networkError));
         switch (networkError) {
             case CLIENT_DISCONNECTED -> {
-                GameEvent clientDisconnected = GameEvent.CLIENT_DISCONNECTED;
-                sendPayloadToAll(new ServerPayload(clientDisconnected, "%s disconnected. Terminating game".formatted(player.getFormattedName())));
+                sendPayloadToAll(new ServerPayload(GameEvent.CLIENT_DISCONNECTED));
+                serverView.printGameEndingEvent(networkError);
+                closeAllPlayerConnections();
             }
             case INVALID_PAYLOAD -> {
-                sendPayloadToAll(new ServerPayload(GameEvent.INVALID_PAYLOAD, "%s sent an malformed payload. Terminating game.".formatted(player.getFormattedName())));
+                sendPayloadToOne(player, new ServerPayload(GameEvent.INVALID_PAYLOAD));
             }
         }
-        serverView.printGameEndingEvent(networkError);
-        closeAllPlayerConnections();
+
     }
 
 
@@ -145,12 +145,12 @@ public class ServerGameController extends Thread implements SkipBoObserver, Netw
                     sendPayloadToOne(player, serverPayload);
                 }
             }
-            case GameEvent.GAME_OVER -> {
+            case GameEvent.ROUND_OVER -> {
                 for (Player player : skipBo.playerList) {
                     PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipBo, player);
                     serverPayload = new ServerPayload(gameEvent, playerTurnInfo);
                     sendPayloadToOne(player, serverPayload);
-                    //todo maybe kill all
+                    //todo need to continue the next round
                 }
             }
 
