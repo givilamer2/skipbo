@@ -9,6 +9,7 @@ import SkipBo.Common.Exceptions.HandshakeFailed;
 import SkipBo.Common.Player;
 import SkipBo.Common.ServerToClient.ServerPayload;
 import SkipBo.Common.Utils;
+import SkipBo.Common.protocol.Command;
 import SkipBo.Common.protocol.common.ErrorCode;
 import SkipBo.Common.protocol.common.Feature;
 import SkipBo.Common.protocol.server.Error;
@@ -32,11 +33,15 @@ public class ServerLobbyManager extends Thread implements NetworkController {
     private final ExecutorService gameControllerES = Executors.newVirtualThreadPerTaskExecutor();
 
 
-    //name lists
+    //name lists - all connected clients
     private final Map<Player, ServersClientHandler> playerInfoToClientMap = new ConcurrentHashMap<>();
     private final Map<String, ServersClientHandler> cleanPlayerNamesToClientMap = new ConcurrentHashMap<>();
     private final List<ServersClientHandler> lobbyClientList = new CopyOnWriteArrayList<>();
 
+
+    //lobby tracker
+
+    private final List<Lobby> lobbies = new ArrayList<>();
 
     private final int autoStartGamesMinPlayers;
 
@@ -84,7 +89,7 @@ public class ServerLobbyManager extends Thread implements NetworkController {
      */
     public void startGame(List<ServersClientHandler> selectedClients) {
         for (ServersClientHandler selectedClient : selectedClients) {
-            removeClientFromLobbyNameList(selectedClient);
+            removeClientFromLobbyNameList(selectedClient); //is this really necessary?
         }
         ServerGameController newGame = new ServerGameController(selectedClients);
         gameControllers.put(newGame.getGameID(), newGame);
@@ -109,6 +114,22 @@ public class ServerLobbyManager extends Thread implements NetworkController {
                 broadcastToAllExceptOneClients(GameEvent.CHAT_FROM_OTHERS, formattedPlayerChatMessage, client);
                 ServerView.printLobbyMessage(formattedPlayerChatMessage);
             }
+
+            case CREATE_LOBBY ->{
+                for (Lobby lobby : lobbies) {
+                    if (lobby.contains(client)) {
+                        client.send(new Error(ErrorCode.COMMAND_NOT_ALLOWED)); //client is already in a lobby
+                        return;
+                    }
+                }
+                lobbies.add(new Lobby(client));
+            }
+
+
+
+
+
+
             case HOST_GAME -> {
                 List playerNames = playerMove.arguments(); //might cause issues
                 int totalNumberOfPlayers = playerNames.size() + 1;
@@ -162,18 +183,11 @@ public class ServerLobbyManager extends Thread implements NetworkController {
      * @requires client_conn != null
      * @ensures (\result == null) || (\result.getPlayer() != null)
      */
-    private ServersClientHandler startNewClientHandler(Socket client_conn) {
+    private ServersClientHandler returnNewClientIfValidated(Socket client_conn) {
         InetAddress clientIPAddress = client_conn.getInetAddress();
         try  {
             ServersClientHandler newClient = new ServersClientHandler(client_conn, this);
-            Player player = newClient.getPlayer();
-            String playerName = player.getName();
-            if (cleanPlayerNamesToClientMap.containsKey(playerName)) {
-                newClient.sendProtocol(new Error(ErrorCode.NAME_IN_USE).transformToProtocolString());
-                ServerView.printLobbyMessage("Name already exists.");
-                return null;
-            }
-            ServerView.printLobbyMessage("%s: %s joined the lobby".formatted(clientIPAddress, player.getFormattedName()));
+            ServerView.printLobbyMessage("%s: %s joined the lobby".formatted(clientIPAddress, newClient.getPlayer().getFormattedName()));
             return newClient;
         }
         catch (IOException | ClassNotFoundException | IllegalArgumentException | HandshakeFailed e) {
@@ -195,7 +209,7 @@ public class ServerLobbyManager extends Thread implements NetworkController {
      * @ensures if (\result != null) then client is added to lobby lists
      */
     public void addNewClientToLobby(Socket client_conn) {
-        ServersClientHandler newClient =  startNewClientHandler(client_conn);
+        ServersClientHandler newClient =  returnNewClientIfValidated(client_conn);
         if (newClient == null) return; //null represents handshake failure/name validation issue
         lobbyClientList.add(newClient);
         playerInfoToClientMap.put(newClient.getPlayer(), newClient);
@@ -245,8 +259,24 @@ public class ServerLobbyManager extends Thread implements NetworkController {
         return supportedFeatures;
     }
 
+    @Override
+    public Command validateConnectingPlayer(Player player) {
+        String name = player.getName();
+        if (!Player.playerNameValid(name)) {
+            ServerView.printLobbyMessage("Invalid player name from %s".formatted(name));
+            return new Error(ErrorCode.INVALID_PLAYER_NAME);
+        }
+
+        if (cleanPlayerNamesToClientMap.containsKey(name)) {
+            ServerView.printLobbyMessage("Name already exists for %s".formatted(name));
+            return new Error(ErrorCode.NAME_IN_USE);
+        }
+
+        return null;
+    }
+
     private void broadcastToOneClient(GameEvent gameEvent, String message, ServersClientHandler serversClientHandler) {
-        serversClientHandler.sendPayload(new ServerPayload(gameEvent, message));
+        serversClientHandler.send(new ServerPayload(gameEvent, message));
     }
 
     private void broadcastToAllExceptOneClients(GameEvent gameEvent, String message, ServersClientHandler exceptThisGuy) {
@@ -254,14 +284,14 @@ public class ServerLobbyManager extends Thread implements NetworkController {
             if (serversClientHandler == exceptThisGuy) {
                 continue;
             }
-            serversClientHandler.sendPayload(new ServerPayload(gameEvent, message));
+            serversClientHandler.send(new ServerPayload(gameEvent, message));
         }
     }
 
 
     private void broadcastToAllClients(GameEvent gameEvent, String message) {
         for (ServersClientHandler serversClientHandler : lobbyClientList) {
-            serversClientHandler.sendPayload(new ServerPayload(gameEvent, message));
+            serversClientHandler.send(new ServerPayload(gameEvent, message));
         }
     }
 

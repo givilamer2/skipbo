@@ -10,6 +10,7 @@ import SkipBo.Common.ServerToClient.GameEventWrapper;
 import SkipBo.Common.ServerToClient.PlayerTurnInfo;
 import SkipBo.Common.ServerToClient.ServerPayload;
 import SkipBo.Common.Utils;
+import SkipBo.Common.protocol.Command;
 import SkipBo.Common.protocol.common.Feature;
 import SkipBo.Server.Interfaces.NetworkController;
 import SkipBo.Server.Interfaces.SkipBoObserver;
@@ -99,6 +100,11 @@ public class ServerGameController extends Thread implements SkipBoObserver, Netw
 
     @Override
     public Feature[] getSupportedFeatures() {
+        throw new RuntimeException("Handshake should not be done in-Game");
+    }
+
+    @Override
+    public Command validateConnectingPlayer(Player player) {
         throw new RuntimeException("Handshake should not be done in-Game");
     }
 
@@ -254,7 +260,7 @@ public class ServerGameController extends Thread implements SkipBoObserver, Netw
      */
     private void sendPayloadToOne(Player playerInfo, ServerPayload serverPayload) {
         ServersClientHandler serversClientHandler = playerToClientHandlers.get(playerInfo);
-        if (serversClientHandler != null) serversClientHandler.sendPayload(serverPayload);
+        if (serversClientHandler != null) serversClientHandler.send(serverPayload);
     }
 
 }

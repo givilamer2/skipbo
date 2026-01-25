@@ -4,11 +4,9 @@ import SkipBo.Common.ClientToServer.ClientPayload;
 import SkipBo.Common.Enums.NetworkError;
 import SkipBo.Common.Exceptions.HandshakeFailed;
 import SkipBo.Common.Player;
-import SkipBo.Common.Enums.GameEvent;
 import SkipBo.Common.ServerToClient.ServerPayload;
 import SkipBo.Common.Utils;
-import SkipBo.Common.protocol.common.ErrorCode;
-import SkipBo.Common.protocol.server.Error;
+import SkipBo.Common.protocol.Command;
 import SkipBo.Common.protocol.server.Welcome;
 import SkipBo.Server.Interfaces.NetworkController;
 
@@ -21,7 +19,7 @@ public class ServersClientHandler {
     private final PrintWriter out;
     private final ObjectInputStream in;
 
-    private final BlockingQueue<ServerPayload> outQueue = new LinkedBlockingQueue<>();
+    private final BlockingQueue<String> outQueue = new LinkedBlockingQueue<>();
     private final BlockingQueue<Object> inQueue = new LinkedBlockingQueue<>();
 
 
@@ -93,8 +91,13 @@ public class ServersClientHandler {
      * @param serverPayload payload to send
      * @requires serverPayload != null
      */
-    public void sendPayload(ServerPayload serverPayload) {
-        outQueue.add(serverPayload);
+    public void send(ServerPayload serverPayload) {
+        Utils.debugPrint("Converting: " + serverPayload);
+        outQueue.add(serverPayload.toProtocol());
+    }
+
+    public void send(Command command) {
+        outQueue.add(command.transformToProtocolString());
     }
 
 
@@ -128,9 +131,8 @@ public class ServersClientHandler {
     private void serverPayloadOutThread() {
         while (true) {
             try {
-                ServerPayload outServerPayload = outQueue.take();
-//                Utils.debugPrint("Converting: " + payload);
-                sendProtocol(outServerPayload.toProtocol());
+                String outServerPayload = outQueue.take();
+                sendProtocol(outServerPayload);
             }
             catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
@@ -185,9 +187,13 @@ public class ServersClientHandler {
         }
     }
 
-    public void sendProtocol(String protocol) throws IOException {
+    private void sendProtocol(String protocol) throws IOException {
         out.print(protocol);
         Utils.debugPrint("Sent: " + protocol);
+    }
+
+    private void sendCommand(Command command) throws IOException {
+        sendProtocol(command.transformToProtocolString());
     }
 
 
@@ -211,10 +217,13 @@ public class ServersClientHandler {
         Player player = (Player) firstIncomingObj;
         String playerName = player.getName();
 
-        if (!Player.playerNameValid(playerName)) {
-            sendProtocol(new Error(ErrorCode.INVALID_PLAYER_NAME).transformToProtocolString());
-            throw new HandshakeFailed("Invalid Playername");
+
+        Command validationResult = networkController.validateConnectingPlayer(player);
+        if (validationResult != null) {
+            sendCommand(validationResult);
+            throw new HandshakeFailed(validationResult.transformToProtocolString());
         }
+
 
         sendProtocol(new Welcome(playerName, networkController.getSupportedFeatures()).transformToProtocolString());
         return player;

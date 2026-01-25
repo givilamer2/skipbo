@@ -2,6 +2,8 @@ package SkipBo.Server.Interfaces;
 
 import SkipBo.Common.ClientToServer.ClientPayload;
 import SkipBo.Common.Enums.NetworkError;
+import SkipBo.Common.Player;
+import SkipBo.Common.protocol.Command;
 import SkipBo.Common.protocol.common.Feature;
 import SkipBo.Server.ServersClientHandler;
 
@@ -47,4 +49,6 @@ public interface NetworkController {
 
 
     Feature[] getSupportedFeatures();
+
+    Command validateConnectingPlayer(Player player);
 }
