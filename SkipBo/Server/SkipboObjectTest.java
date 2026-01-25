@@ -64,10 +64,10 @@ class SkipboObjectTest implements SkipBoObserver {
 
         var expectedOutcome = List.of(
                 new GameEventWrapper(GameEvent.GAME_STARTED),
-                new GameEventWrapper(GameEvent.HAND, currentPlayer),
+                new GameEventWrapper(GameEvent.HAND),
                 new GameEventWrapper(GameEvent.STOCK),
-                new GameEventWrapper(GameEvent.TURN_STARTED, currentPlayer),
-                new GameEventWrapper(GameEvent.HAND, currentPlayer),
+                new GameEventWrapper(GameEvent.TURN_STARTED),
+                new GameEventWrapper(GameEvent.HAND),
                 new GameEventWrapper(GameEvent.MOVE_MADE, playerMove),
                 new GameEventWrapper(GameEvent.ROUND_OVER)
                                      );

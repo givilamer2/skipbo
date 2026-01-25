@@ -7,7 +7,7 @@ public enum GameEvent {
 
     //server -> client codes below
     //initial connection
-    HANDSHAKE_SUCCESS,
+    WELCOME,
 
 
     //universal events

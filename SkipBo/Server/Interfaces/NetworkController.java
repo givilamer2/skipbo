@@ -2,6 +2,7 @@ package SkipBo.Server.Interfaces;
 
 import SkipBo.Common.ClientToServer.ClientPayload;
 import SkipBo.Common.Enums.NetworkError;
+import SkipBo.Common.protocol.common.Feature;
 import SkipBo.Server.ServersClientHandler;
 
 public interface NetworkController {
@@ -43,4 +44,7 @@ public interface NetworkController {
      *
      */
     void handleNetworkError(NetworkError networkError, ServersClientHandler serversClientHandler);
+
+
+    Feature[] getSupportedFeatures();
 }

@@ -5,9 +5,13 @@ import SkipBo.Common.ClientToServer.PlayerMove;
 import SkipBo.Common.Enums.PlayerMoveType;
 import SkipBo.Common.Enums.NetworkError;
 import SkipBo.Common.Enums.GameEvent;
+import SkipBo.Common.Exceptions.HandshakeFailed;
 import SkipBo.Common.Player;
 import SkipBo.Common.ServerToClient.ServerPayload;
 import SkipBo.Common.Utils;
+import SkipBo.Common.protocol.common.ErrorCode;
+import SkipBo.Common.protocol.common.Feature;
+import SkipBo.Common.protocol.server.Error;
 import SkipBo.Server.Interfaces.NetworkController;
 
 import java.io.IOException;
@@ -20,6 +24,8 @@ import java.util.UUID;
 import java.util.concurrent.*;
 
 public class ServerLobbyManager extends Thread implements NetworkController {
+
+    private final Feature[] supportedFeatures = {Feature.CHAT, Feature.LOBBY};
 
     public static final Map<UUID, ServerGameController> gameControllers = new ConcurrentHashMap<>();
 
@@ -163,13 +169,14 @@ public class ServerLobbyManager extends Thread implements NetworkController {
             Player player = newClient.getPlayer();
             String playerName = player.getName();
             if (cleanPlayerNamesToClientMap.containsKey(playerName)) {
+                newClient.sendProtocol(new Error(ErrorCode.NAME_IN_USE).transformToProtocolString());
                 ServerView.printLobbyMessage("Name already exists.");
-                throw new IllegalArgumentException() ;
+                return null;
             }
             ServerView.printLobbyMessage("%s: %s joined the lobby".formatted(clientIPAddress, player.getFormattedName()));
             return newClient;
         }
-        catch (IOException | ClassNotFoundException | IllegalArgumentException e) {
+        catch (IOException | ClassNotFoundException | IllegalArgumentException | HandshakeFailed e) {
             ServerView.printLobbyMessage("Handshake failed (troubleCausingPlayer not received). Disconnecting "+ clientIPAddress);
             try {
                 client_conn.close();
@@ -189,7 +196,7 @@ public class ServerLobbyManager extends Thread implements NetworkController {
      */
     public void addNewClientToLobby(Socket client_conn) {
         ServersClientHandler newClient =  startNewClientHandler(client_conn);
-        if (newClient == null) return;
+        if (newClient == null) return; //null represents handshake failure/name validation issue
         lobbyClientList.add(newClient);
         playerInfoToClientMap.put(newClient.getPlayer(), newClient);
         cleanPlayerNamesToClientMap.put(newClient.getPlayer().getName(), newClient);
@@ -231,6 +238,11 @@ public class ServerLobbyManager extends Thread implements NetworkController {
             default -> throw new RuntimeException("This shouldn't happen");
         }
 
+    }
+
+    @Override
+    public Feature[] getSupportedFeatures() {
+        return supportedFeatures;
     }
 
     private void broadcastToOneClient(GameEvent gameEvent, String message, ServersClientHandler serversClientHandler) {

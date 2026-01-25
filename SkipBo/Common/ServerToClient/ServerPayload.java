@@ -2,6 +2,7 @@ package SkipBo.Common.ServerToClient;
 
 import SkipBo.Common.Enums.GameEvent;
 import SkipBo.Common.protocol.Command;
+import SkipBo.Common.protocol.ProtocolTranslationLayer;
 import SkipBo.Common.protocol.server.Hand;
 import SkipBo.Common.protocol.server.Start;
 import SkipBo.Common.protocol.server.Stock;
@@ -67,5 +68,10 @@ public record ServerPayload(GameEvent gameEvent, String message,
      */
     public ServerPayload(GameEvent gameEvent) {
         this(gameEvent, null, null);
+    }
+
+
+    public String toProtocol() {
+        return ProtocolTranslationLayer.toProtocol(this);
     }
 }

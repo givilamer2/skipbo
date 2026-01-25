@@ -2,22 +2,24 @@ package SkipBo.Server;
 
 import SkipBo.Common.ClientToServer.ClientPayload;
 import SkipBo.Common.Enums.NetworkError;
+import SkipBo.Common.Exceptions.HandshakeFailed;
 import SkipBo.Common.Player;
 import SkipBo.Common.Enums.GameEvent;
 import SkipBo.Common.ServerToClient.ServerPayload;
 import SkipBo.Common.Utils;
+import SkipBo.Common.protocol.common.ErrorCode;
+import SkipBo.Common.protocol.server.Error;
+import SkipBo.Common.protocol.server.Welcome;
 import SkipBo.Server.Interfaces.NetworkController;
 
-import java.io.IOException;
-import java.io.ObjectInputStream;
-import java.io.ObjectOutputStream;
+import java.io.*;
 import java.net.Socket;
 import java.util.concurrent.*;
 
 public class ServersClientHandler {
     private final Socket clientConn;
-    private final ObjectOutputStream objectOut;
-    private final ObjectInputStream objectIn;
+    private final PrintWriter out;
+    private final ObjectInputStream in;
 
     private final BlockingQueue<ServerPayload> outQueue = new LinkedBlockingQueue<>();
     private final BlockingQueue<Object> inQueue = new LinkedBlockingQueue<>();
@@ -40,11 +42,11 @@ public class ServersClientHandler {
      * @requires networkController != null
      * @ensures this.player != null
      */
-    public ServersClientHandler(Socket clientConn, NetworkController networkController) throws IOException, ClassNotFoundException {
+    public ServersClientHandler(Socket clientConn, NetworkController networkController) throws IOException, ClassNotFoundException, HandshakeFailed {
         this.clientConn = clientConn;
-        this.objectOut = new ObjectOutputStream(clientConn.getOutputStream());
-        this.objectIn = new ObjectInputStream(clientConn.getInputStream());
-        this.player =  getPlayerFromHandshake();
+        this.out = new PrintWriter(clientConn.getOutputStream(), true);
+        this.in = new ObjectInputStream(clientConn.getInputStream());
+        this.player =  performHandshakeAndGetPlayer();
         this.networkController = networkController;
         startServerHandler();
     }
@@ -127,7 +129,8 @@ public class ServersClientHandler {
         while (true) {
             try {
                 ServerPayload outServerPayload = outQueue.take();
-                sendObjectOut(outServerPayload);
+//                Utils.debugPrint("Converting: " + payload);
+                sendProtocol(outServerPayload.toProtocol());
             }
             catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
@@ -143,7 +146,7 @@ public class ServersClientHandler {
     private void startUninterruptibleListeningThread(){
         while (true){
             try {
-                Object object = getIncomingObject();
+                Object object = listenForObject();
                 inQueue.put(object);
             }
             catch (IOException e) {
@@ -182,35 +185,42 @@ public class ServersClientHandler {
         }
     }
 
-    private void sendObjectOut(Object payload) throws IOException {
-        objectOut.reset();
-        objectOut.writeObject(payload);
-        objectOut.flush();
-        Utils.debugPrint("Sent: " + payload);
-    }
-
-    private Object getIncomingObject() throws IOException, ClassNotFoundException {
-        Object object = objectIn.readObject();
-        Utils.debugPrint("Received: " + object);
-        return object;
-    }
-
-
-    private Player getPlayerFromHandshake() throws IOException, ClassNotFoundException {
-        Player player = getPlayerFromHandShake();
-        sendObjectOut(new ServerPayload(GameEvent.HANDSHAKE_SUCCESS));
-        return player;
+    public void sendProtocol(String protocol) throws IOException {
+        out.print(protocol);
+        Utils.debugPrint("Sent: " + protocol);
     }
 
 
 
-    private Player getPlayerFromHandShake() throws IOException, ClassNotFoundException { //pre-game method
-        Object firstIncomingObj = getIncomingObject();
-        if (firstIncomingObj instanceof Player playerInfo) {
-            return playerInfo;
+
+    private Object listenForObject() throws IOException, ClassNotFoundException {
+        Object incoming = in.readObject();
+        Utils.debugPrint("Received: " + incoming);
+        return incoming;
+    }
+
+
+    //handshake including validatingPlayerName
+
+    private Player performHandshakeAndGetPlayer() throws IOException, ClassNotFoundException, HandshakeFailed {
+
+        Object firstIncomingObj = listenForObject();
+        if (!(firstIncomingObj instanceof Player)) throw new HandshakeFailed("Player not sent");
+
+
+        Player player = (Player) firstIncomingObj;
+        String playerName = player.getName();
+
+        if (!Player.playerNameValid(playerName)) {
+            sendProtocol(new Error(ErrorCode.INVALID_PLAYER_NAME).transformToProtocolString());
+            throw new HandshakeFailed("Invalid Playername");
         }
-        throw new ClassNotFoundException("Player not sent");
+
+        sendProtocol(new Welcome(playerName, networkController.getSupportedFeatures()).transformToProtocolString());
+        return player;
+
     }
+
 
 
 

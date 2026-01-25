@@ -51,7 +51,7 @@ public class ClientsServerHandler {
     public boolean initialiseHandshake(Player playerInfo) {
         sendObject(playerInfo);
         ServerPayload gameStartPayload = getServerPayload();
-        if (gameStartPayload != null  && gameStartPayload.gameEvent() == GameEvent.HANDSHAKE_SUCCESS) return true;
+        if (gameStartPayload != null  && gameStartPayload.gameEvent() == GameEvent.WELCOME) return true;
         else return false;
     }
 

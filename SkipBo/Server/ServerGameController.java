@@ -10,6 +10,7 @@ import SkipBo.Common.ServerToClient.GameEventWrapper;
 import SkipBo.Common.ServerToClient.PlayerTurnInfo;
 import SkipBo.Common.ServerToClient.ServerPayload;
 import SkipBo.Common.Utils;
+import SkipBo.Common.protocol.common.Feature;
 import SkipBo.Server.Interfaces.NetworkController;
 import SkipBo.Server.Interfaces.SkipBoObserver;
 
@@ -37,7 +38,6 @@ public class ServerGameController extends Thread implements SkipBoObserver, Netw
     private final Skipbo skipBo;
     private final ServerView serverView;
     private volatile boolean gameEndTriggered = false;
-
 
 
     /**
@@ -95,6 +95,11 @@ public class ServerGameController extends Thread implements SkipBoObserver, Netw
             }
         }
 
+    }
+
+    @Override
+    public Feature[] getSupportedFeatures() {
+        throw new RuntimeException("Handshake should not be done in-Game");
     }
 
 

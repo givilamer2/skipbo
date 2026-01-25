@@ -107,7 +107,7 @@ class ClientsServerHandlerTest implements ClientController_Interface {
             new Thread(()->client.initialiseHandshake(player)).start();
             Player incomingPlayer = (Player) objectIn.readObject();
             objectOut.reset();
-            objectOut.writeObject(new ServerPayload(GameEvent.HANDSHAKE_SUCCESS));
+            objectOut.writeObject(new ServerPayload(GameEvent.WELCOME));
             objectOut.flush();
             assertEquals(player, incomingPlayer);
         }
