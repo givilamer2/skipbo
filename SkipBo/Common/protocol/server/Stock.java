@@ -16,7 +16,7 @@ public class Stock implements Command {
 
 
     public Stock(PlayerTurnInfo playerTurnInfo) {
-        var topCardInt = playerTurnInfo.playersVisibleStockPileCards.get(playerTurnInfo.handFilterIndex);
+        var topCardInt = playerTurnInfo.playersVisibleStockPileCards.get(playerTurnInfo.topCardFilterIndex);
         this.topCard = Card.toStringRepr(topCardInt);
         this.player = playerTurnInfo.playerList.get(playerTurnInfo.handFilterIndex).getName();
     }

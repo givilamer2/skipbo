@@ -34,17 +34,19 @@ public class PlayerTurnInfo implements Serializable {
     /**
      * Create a CONFIDENTIAL PlayerTurnInfo by extracting state from the Skipbo game ONLY for the given player.
      *
-     * @param skipBo     the game instance
-     * @param targetedPlayer the player to extract info for
+     * @param skipBo             the game instance
+     * @param targetedPlayer     the player to extract info for
      * @param playerMove
+     * @param topCardFilterIndex
      * @requires skipBo != null
      * @requires troubleCausingPlayer != null
      * @ensures result != null
      */
-    public PlayerTurnInfo(Skipbo skipBo, Player targetedPlayer, PlayerMove playerMove) {
+    public PlayerTurnInfo(Skipbo skipBo, Player targetedPlayer, PlayerMove playerMove, int topCardFilterIndex) {
         this.currentPlayerIndex = skipBo.currentPlayerIndex;
         this.startingPlayerIndex = skipBo.startingPlayerIndex;
         this.gameID = skipBo.gameID;
+
 
         this.handFilterIndex = skipBo.playerList.indexOf(targetedPlayer);
         this.playerHand = List.copyOf(skipBo.playerHands.get(handFilterIndex)); //only sends the hand to targetedPlayer
@@ -57,6 +59,8 @@ public class PlayerTurnInfo implements Serializable {
         this.buildingPiles = List.copyOf(skipBo.buildingPiles);
         this.discardPiles = List.copyOf(skipBo.discardPiles);
         this.remainingStockPileCards = skipBo.getRemainingStockPileCards();
+
+        this.topCardFilterIndex = topCardFilterIndex;
         this.playerMove = playerMove;
     }
 
@@ -73,6 +77,8 @@ public class PlayerTurnInfo implements Serializable {
         this.gameID = playerTurnInfo.gameID;
         this.handFilterIndex = playerTurnInfo.handFilterIndex;
         this.playerMove = playerTurnInfo.playerMove;
+
+        this.topCardFilterIndex = playerTurnInfo.topCardFilterIndex;
 
         this.scores = (playerTurnInfo.scores == null) ? null : List.copyOf(playerTurnInfo.scores);
         this.playerHand = (playerTurnInfo.playerHand == null) ? null : List.copyOf(playerTurnInfo.playerHand);

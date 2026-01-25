@@ -54,9 +54,6 @@ public enum GameEvent {
     //game ending errors
     CLIENT_DISCONNECTED, //103
 
-
-
-
     SERVER_DISCONNECTED(Type.GAME_ENDING_ERROR),
     HANDSHAKE_FAILED(Type.GAME_ENDING_ERROR),
 

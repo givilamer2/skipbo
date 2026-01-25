@@ -232,6 +232,11 @@ public class Skipbo {
                     if (moveOutcome.gameEvent() == GameEvent.TURN_ENDED ){
                         break;
                     }
+                    else if (moveOutcome.gameEvent() == GameEvent.DISCARD_BOT_GAME_OVER) {
+                        break GameLoop; //to end game when its just mindless discarding
+                    }
+
+
                     notifyObservers(moveOutcome);
 
                     //win check

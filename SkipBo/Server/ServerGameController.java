@@ -87,6 +87,7 @@ public class ServerGameController extends Thread implements SkipBoObserver, Netw
                 sendPayloadToAll(new ServerPayload(GameEvent.CLIENT_DISCONNECTED));
                 serverView.printGameMessage("Client %s disconnected".formatted(problemPlayer.getFormattedName()));
                 skipBo.addPlayerMoveToQueue(new PlayerMove (problemPlayer.playerID, PlayerMoveType.Player_Disconnected, null));
+                playerToClientHandlers.remove(problemPlayer);
 
             }
             case INVALID_PAYLOAD -> {
@@ -141,12 +142,12 @@ public class ServerGameController extends Thread implements SkipBoObserver, Netw
             case GAME_STARTED,
                  TURN_STARTED,
                  HAND,
+                 MOVE_MADE,
                  ROUND_OVER, 
-                 GAME_OVER,
-                 MOVE_MADE
+                 GAME_OVER
                     -> {
                 for (Player player : skipBo.playerList) {
-                    PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipBo, player, playerMove);
+                    PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipBo, player, playerMove, skipBo.playerList.indexOf(player));
                     serverPayload = new ServerPayload(gameEvent, playerTurnInfo);
                     sendPayloadToOne(player, serverPayload);
                 }
@@ -154,12 +155,12 @@ public class ServerGameController extends Thread implements SkipBoObserver, Netw
             
             case STOCK -> {
                 for (Player player : skipBo.playerList) {
-                    PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipBo, player, playerMove);
-                    serverPayload = new ServerPayload(gameEvent, playerTurnInfo);
-                    sendPayloadToOne(player, serverPayload);
+                    for (int topCardFilterIndex = 0; topCardFilterIndex < skipBo.playerList.size(); topCardFilterIndex++) {
+                        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipBo, player, playerMove, topCardFilterIndex);
+                        serverPayload = new ServerPayload(gameEvent, playerTurnInfo);
+                        sendPayloadToOne(player, serverPayload);
+                    }
                 }
-                
-                
             }
             default -> {
                 switch (gameEvent.getEventType()) {
@@ -167,10 +168,10 @@ public class ServerGameController extends Thread implements SkipBoObserver, Netw
                         serverPayload = new ServerPayload(gameEvent);
                         sendPayloadToOne(troubleCausingPlayer, serverPayload);
                     }
-                    case GAME_NOTIFICATION, GAME_ENDING_ERROR -> {
-                        serverPayload = new ServerPayload(gameEvent);
-                        sendPayloadToAll(serverPayload);
-                    }
+//                    case GAME_NOTIFICATION, GAME_ENDING_ERROR -> {
+//                        serverPayload = new ServerPayload(gameEvent);
+//                        sendPayloadToAll(serverPayload);
+//                    }
                 }
             }
         }
@@ -227,8 +228,7 @@ public class ServerGameController extends Thread implements SkipBoObserver, Netw
      */
     private void sendPayloadToAll(ServerPayload serverPayload) {
         for (Map.Entry<Player, ServersClientHandler> player_client : playerToClientHandlers.entrySet()) {
-            ServersClientHandler serversClientHandler = player_client.getValue();
-            serversClientHandler.sendPayload(serverPayload);
+            sendPayloadToOne(player_client.getKey(), serverPayload);
         }
     }
 
@@ -240,12 +240,11 @@ public class ServerGameController extends Thread implements SkipBoObserver, Netw
      */
     private void sendPayloadToAllExcept(Player exceptThisPlayerInfo, ServerPayload serverPayload) {
         for (Map.Entry<Player, ServersClientHandler> player_client : playerToClientHandlers.entrySet()) {
-            Player playerInfo = player_client.getKey();
-            if (playerInfo.equals(exceptThisPlayerInfo)) {
+            Player player = player_client.getKey();
+            if (player.equals(exceptThisPlayerInfo)) {
                 continue;
             }
-            ServersClientHandler serversClientHandler = player_client.getValue();
-            serversClientHandler.sendPayload(serverPayload);
+            sendPayloadToOne(player, serverPayload);
         }
     }
 
@@ -257,7 +256,7 @@ public class ServerGameController extends Thread implements SkipBoObserver, Netw
      */
     private void sendPayloadToOne(Player playerInfo, ServerPayload serverPayload) {
         ServersClientHandler serversClientHandler = playerToClientHandlers.get(playerInfo);
-        serversClientHandler.sendPayload(serverPayload);
+        if (serversClientHandler != null) serversClientHandler.sendPayload(serverPayload);
     }
 
 }

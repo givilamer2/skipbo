@@ -1,5 +1,6 @@
 package SkipBo.Common.protocol.server;
 
+import SkipBo.Common.ServerToClient.PlayerTurnInfo;
 import SkipBo.Common.protocol.Command;
 
 import java.util.stream.Collectors;
@@ -24,6 +25,14 @@ public class Table implements Command {
         this.buildingPile2 = buildingPile2;
         this.buildingPile3 = buildingPile3;
         this.buildingPile4 = buildingPile4;
+    }
+
+
+    public Table(PlayerTurnInfo playerTurnInfo){
+
+
+
+
     }
 
     public static class PlayerTable {
