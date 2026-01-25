@@ -87,7 +87,7 @@ public class ServerGameController extends Thread implements SkipBoObserver, Netw
             case CLIENT_DISCONNECTED -> {
                 sendPayloadToAll(new ServerPayload(GameEvent.CLIENT_DISCONNECTED));
                 serverView.printGameMessage("Client %s disconnected".formatted(problemPlayer.getFormattedName()));
-                skipBo.addPlayerMoveToQueue(new PlayerMove (problemPlayer.playerID, PlayerMoveType.Player_Disconnected, null));
+                skipBo.addPlayerMoveToQueue(new PlayerMove (problemPlayer.playerID, PlayerMoveType.PLAYER_DISCONNECTED, null));
                 playerToClientHandlers.remove(problemPlayer);
 
             }

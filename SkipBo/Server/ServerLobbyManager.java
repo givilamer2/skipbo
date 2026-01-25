@@ -41,7 +41,7 @@ public class ServerLobbyManager extends Thread implements NetworkController {
 
     //lobby tracker
 
-    private final List<Lobby> lobbies = new ArrayList<>();
+    private final Lobbies lobbies = new Lobbies(this);
 
     private final int autoStartGamesMinPlayers;
 
@@ -102,31 +102,48 @@ public class ServerLobbyManager extends Thread implements NetworkController {
     public void processClientPayload(ClientPayload clientPayload) {
         PlayerMove playerMove = clientPayload.playerMove();
         PlayerMoveType playerMoveType = playerMove.playerMoveType();
-        UUID incomingPlayerID = playerMove.PlayerID();
-        Player incomingPlayer = Player.findPlayerFromID(playerInfoToClientMap.keySet(), incomingPlayerID);
-        ServersClientHandler client = playerInfoToClientMap.get(incomingPlayer);
-        Player playerInfo = client.getPlayer();
+        List args = playerMove != null ? playerMove.arguments() : null;
+
+
+        UUID requestingPlayerID = playerMove.PlayerID();
+        Player requestingPlayer = Player.findPlayerFromID(playerInfoToClientMap.keySet(), requestingPlayerID);
+        ServersClientHandler client = playerInfoToClientMap.get(requestingPlayer);
 
         switch (playerMoveType) {
             case CHAT -> {
-                String formattedPlayerChatMessage = ServerView.formatPlayerChatMessage(playerMove, playerInfo);
+                String formattedPlayerChatMessage = ServerView.formatPlayerChatMessage(playerMove, requestingPlayer);
                 broadcastToOneClient(GameEvent.CHAT_FROM_YOU, formattedPlayerChatMessage, client);
                 broadcastToAllExceptOneClients(GameEvent.CHAT_FROM_OTHERS, formattedPlayerChatMessage, client);
                 ServerView.printLobbyMessage(formattedPlayerChatMessage);
             }
 
             case CREATE_LOBBY ->{
-                for (Lobby lobby : lobbies) {
-                    if (lobby.contains(client)) {
-                        client.send(new Error(ErrorCode.COMMAND_NOT_ALLOWED)); //client is already in a lobby
-                        return;
-                    }
+                if (lobbies.contains(client)) {
+                    client.send(new Error(ErrorCode.COMMAND_NOT_ALLOWED));
+                    return;
                 }
-                lobbies.add(new Lobby(client));
+                lobbies.create(client, (String) args.getFirst());
             }
 
+            case JOIN_LOBBY ->{
+                if (lobbies.contains(client)) {
+                    client.send(new Error(ErrorCode.COMMAND_NOT_ALLOWED));
+                    return;
+                }
+                lobbies.join(client, (String) args.getFirst());
+            }
 
-
+            case JOIN_LOBBY ->{
+                if (lobbies.contains(client)) {
+                    client.send(new Error(ErrorCode.COMMAND_NOT_ALLOWED));
+                    return;
+                }
+                lobbies.start(client, (String) args.getFirst());
+            }
+            case INFO -> {
+                String lobbyInfo = lobbies.getInfo();
+                client.send(lobbyInfo);
+            }
 
 
 
@@ -154,21 +171,24 @@ public class ServerLobbyManager extends Thread implements NetworkController {
                 startGame(selectedClients);
 
             }
-            case PLAYERS -> {
-                StringBuilder lobbyInfoBuilder = new StringBuilder("Waiting players:");
-                int i = 1;
-                for (String playerName : cleanPlayerNamesToClientMap.keySet()) {
-                    if (playerName.equals(playerInfo.getName())) continue;
-                    lobbyInfoBuilder.append("\n%d. %s".formatted(i, playerName));
-                    i++;
-                }
-                broadcastToOneClient(GameEvent.LOBBY_INFO, lobbyInfoBuilder.toString(), client);
 
-            }
             default -> broadcastToOneClient(GameEvent.LOBBY_COMMAND_ERROR, "%s is not supported in the lobby".formatted(playerMoveType), client);
 
         }
     }
+
+    private String getConnectedPlayers(Player playerInfo) {
+        StringBuilder playersInfoBuilder = new StringBuilder("Waiting players:");
+        int i = 1;
+        for (String playerName : cleanPlayerNamesToClientMap.keySet()) {
+            if (playerName.equals(playerInfo.getName())) continue;
+            playersInfoBuilder.append("\n%d. %s".formatted(i, playerName));
+            i++;
+        }
+        String waitingPlayers = playersInfoBuilder.toString();
+        return waitingPlayers;
+    }
+
     private void removeClientFromLobbyNameList(ServersClientHandler clientToRemove) {
         lobbyClientList.remove(clientToRemove);
         playerInfoToClientMap.remove(clientToRemove.getPlayer());

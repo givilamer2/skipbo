@@ -2,6 +2,7 @@ package SkipBo.Common.Enums;
 
 import SkipBo.Common.ANSI;
 import SkipBo.Common.Utils;
+import SkipBo.Server.Skipbo;
 
 public enum PlayerMoveType {
     PLAY_FROM_HAND ("play", "[card value in hand] [building pile index]",2),
@@ -15,15 +16,24 @@ public enum PlayerMoveType {
 
 
 
-    PLAYERS("players", "(shows all waiting players in lobby)", 0, String.class, Scope.LOBBY, false),
+
     HOST_GAME ("grab", "(grab players to start a game) [playerName 1] [playerName2] [playerName3]...", -1, String.class, Scope.LOBBY, false),
-    CREATE_LOBBY ("create", "create a lobby to host game", -1, String.class, Scope.LOBBY, false),
 
     CHAT ("chat", "[chat message]", -1, String.class, Scope.ALL, false), //-1 means infinite arguments allowed after command
     PRINT_MENU ("menu", "(print menu)", 0, String.class ,Scope.ALL, true),
 
 
-    Player_Disconnected("", "internal move to kick skipbo out of waiting", 0, String.class ,Scope.INTERNAL, false),
+
+    //new lobby system
+    CREATE_LOBBY ("create", "[lobby name] (create a lobby to host game)", 1, String.class, Scope.LOBBY, false),
+    JOIN_LOBBY ("join", "[lobby name] (join an existing lobby)", 1, String.class, Scope.LOBBY, false),
+    START_LOBBY ("start", "[lobby name] start game within lobby (need min %d players)".formatted(Skipbo.MIN_PLAYERS), 1, String.class, Scope.LOBBY, false),
+    INFO("info", "shows all lobbies and players", 0, String.class, Scope.LOBBY, false),
+
+
+
+    //internal use only
+    PLAYER_DISCONNECTED("", "internal move to kick skipbo out of waiting", 0, String.class ,Scope.INTERNAL, false),
     ;
     public final String commandText;
     public final String explanation;

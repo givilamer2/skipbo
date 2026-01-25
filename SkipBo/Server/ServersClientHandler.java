@@ -100,6 +100,10 @@ public class ServersClientHandler {
         outQueue.add(command.transformToProtocolString());
     }
 
+    public void send(String string) {
+        outQueue.add(string);
+    }
+
 
     /**
      * Kill this client handler and close the connection.

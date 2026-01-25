@@ -212,7 +212,7 @@ public class Skipbo {
                     PlayerMove playerMove;
                     try {
                         playerMove =  incomingPlayerMoveQueue.take();
-                        if (playerMove.playerMoveType() == PlayerMoveType.Player_Disconnected) {
+                        if (playerMove.playerMoveType() == PlayerMoveType.PLAYER_DISCONNECTED) {
                             if (numOfPlayers - disconnectedPlayersIndex.size() - 1 < MIN_PLAYERS) break GameLoop;
                             int disconnectedPlayerIndex = playerList.indexOf(Player.findPlayerFromID(playerList, playerMove.PlayerID()));
                             disconnectedPlayersIndex.add(disconnectedPlayerIndex);
