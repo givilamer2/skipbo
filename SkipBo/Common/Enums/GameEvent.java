@@ -28,26 +28,29 @@ public enum GameEvent {
     STOCK (Type.GAME_STATE_UPDATED),
 
 
-
     OPPONENT_MOVED (Type.GAME_STATE_UPDATED),
     YOU_MOVED (Type.GAME_STATE_UPDATED),
     ROUND_OVER(Type.GAME_STATE_UPDATED), //
-    GAME_OVER (Type.GAME_STATE_UPDATED), //
-    YOUR_TURN (Type.GAME_STATE_UPDATED),
+    GAME_OVER(Type.GAME_STATE_UPDATED), //
+
+
 
     //notification purposes only
-    TURN_ENDED,
+    YOUR_TURN,
     OPPONENT_TURN,
-
+    TURN_ENDED,
 
 
     //invalid moves
     INDEX_OUT_OF_BOUNDS(Type.INVALID_MOVE),  //003
     CARD_VALUE_NOT_FOUND(Type.INVALID_MOVE), //003
 
+    INVALID_PAYLOAD(Type.INVALID_MOVE), //204
 
     UNSUPPORTED_MOVE_TYPE(Type.INVALID_MOVE), //205
 
+    CANNOT_END_TURN_WITHOUT_DISCARDING(Type.INVALID_MOVE), //206
+    CANNOT_DISCARD_TWICE(Type.INVALID_MOVE), //206
     DISCARD_PILE_IS_EMPTY(Type.INVALID_MOVE), //206
     INVALID_CARD_FOR_BUILDING_PILE(Type.INVALID_MOVE), //206
     NOT_YOUR_TURN(Type.INVALID_MOVE), //206
@@ -55,9 +58,9 @@ public enum GameEvent {
 
 
 
-    INVALID_PAYLOAD(Type.INVALID_MOVE), //204
+
     //game ending errors
-    CLIENT_DISCONNECTED(Type.GAME_ENDING_ERROR), //103 //todo need to add continue playing without
+    CLIENT_DISCONNECTED, //103
 
 
 
@@ -68,7 +71,7 @@ public enum GameEvent {
     DISCARD_BOT_GAME_OVER(Type.GAME_ENDING_ERROR),
     SERVER_INTERNAL_ERROR(Type.GAME_ENDING_ERROR),
 
-    ;
+;
 
     GameEvent(Type type) {
         this.type = type;

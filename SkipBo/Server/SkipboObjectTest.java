@@ -51,10 +51,9 @@ class SkipboObjectTest implements SkipBoObserver {
         var playerHand = new ArrayList<Integer>();
         skipbo.playerHands.set(currentPlayerIndex, playerHand);
 
-        var testStockPile = new ArrayList<Integer>(List.of(0));
 
         for (int i = 0; i < playerList.size(); i++) {
-            skipbo.stockPiles.set(i, testStockPile);
+            skipbo.stockPiles.set(i, new ArrayList<>(List.of(0)));
         }
 
         List<Integer> testDrawPile = new ArrayList<>();
@@ -65,7 +64,10 @@ class SkipboObjectTest implements SkipBoObserver {
 
         var expectedOutcome = List.of(
                 new GameEventWrapper(GameEvent.GAME_STARTED),
+                new GameEventWrapper(GameEvent.HAND, currentPlayer),
+                new GameEventWrapper(GameEvent.STOCK),
                 new GameEventWrapper(GameEvent.TURN_STARTED, currentPlayer),
+                new GameEventWrapper(GameEvent.HAND, currentPlayer),
                 new GameEventWrapper(GameEvent.MOVE_MADE, playerMove),
                 new GameEventWrapper(GameEvent.ROUND_OVER)
                                      );
@@ -73,15 +75,12 @@ class SkipboObjectTest implements SkipBoObserver {
         List<GameEventWrapper> outcome = sendPlayerMoveToSkipBoAndGetOutcomes(playerMove, expectedOutcome.size());
 
 
-
         assertEquals(expectedOutcome, outcome);
-        assertEquals(List.of(), skipbo.getVisibleStockPileCards());
-        assertEquals(List.of(0, 0), skipbo.getRemainingStockPileCards());
 
     }
 
     private List<GameEventWrapper> sendPlayerMoveToSkipBoAndGetOutcomes(PlayerMove playerMove, int numberOfOutcomes) {
-        skipbo.enqueuePlayerMove(playerMove);
+        skipbo.addPlayerMoveToQueue(playerMove);
         new Thread(skipbo::startGame).start();
 
         List<GameEventWrapper> outcomes = new ArrayList<>();

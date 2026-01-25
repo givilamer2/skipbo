@@ -8,7 +8,7 @@ public enum PlayerMoveType {
     PLAY_FROM_DISCARD_PILE("playd", "[discard pile index] [building pile index]",2),
     PLAY_FROM_STOCK_PILE ("plays","[building pile index] (play stockpile's top card)",1),
     DISCARD ("discard", "[card value in hand] [discard pile index]" ,2),
-
+    END_TURN("end", "ends current turn after discarding" ,0),
     PRINT_GAME ("game", "(print game state)", 0, String.class, Scope.IN_GAME, true), //0 forces 0 arguments
 
 
@@ -18,6 +18,9 @@ public enum PlayerMoveType {
 
     CHAT ("chat", "[chat message]", -1, String.class, Scope.ALL, false), //-1 means infinite arguments allowed after command
     PRINT_MENU ("menu", "(print menu)", 0, String.class ,Scope.ALL, true),
+
+
+    Player_Disconnected("", "internal move to kick skipbo out of waiting", 0, String.class ,Scope.INTERNAL, false),
     ;
     public final String commandText;
     public final String explanation;
@@ -27,14 +30,17 @@ public enum PlayerMoveType {
     public final boolean is_client_side;
 
     public enum Scope {
+        INTERNAL,
         IN_GAME,
         LOBBY,
         ALL,
+
     }
 
 
     public boolean isValidInThisScope(Scope scope) {
         return switch (this.scope) {
+            case INTERNAL -> false;
             case IN_GAME, LOBBY -> this.scope == scope;
             case ALL -> true;
         };

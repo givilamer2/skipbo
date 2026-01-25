@@ -37,7 +37,7 @@ public class ClientModel {
     public int numOfPlayers;
     public List<String> playerNames;
 
-    public int winningScore;
+    public List<Integer> scores;
     public int winningPlayerIndex;
 
     public UUID gameID;
@@ -110,8 +110,7 @@ public class ClientModel {
         currentPlayerIndex  = playerTurnInfo.currentPlayerIndex;
         startingPlayerIndex = playerTurnInfo.startingPlayerIndex;
 
-        winningScore = playerTurnInfo.winningScore;
-        winningPlayerIndex = playerTurnInfo.winningPlayerIndex;
+        scores = playerTurnInfo.scores;
         gameID = playerTurnInfo.gameID;
         remainingStockPileCards = playerTurnInfo.remainingStockPileCards;
 

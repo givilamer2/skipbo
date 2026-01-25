@@ -57,13 +57,13 @@ public class PlayerView implements ClientModelObserver {
                 printServerMessage("Turn has ended for Player %s".formatted(m.playerNames.get(m.currentPlayerIndex)));
             }
 
-            case ROUND_OVER -> {
+            case GAME_OVER -> {
                 Player winningPlayer = m.playerInfoList.get(m.winningPlayerIndex);
                 if (winningPlayer.equals(m.playerYou)) {
-                    printServerMessage("GAME OVER\nCongratulations! You won with a winning score of %d!\n".formatted(m.winningScore));
+                    printServerMessage("GAME OVER\nCongratulations! You won with a winning score of %d!\n".formatted(m.scores));
                 }
                 else {
-                    printServerMessage("GAME OVER\nCongratulations! Player %s has won with a winning score of %d!\n".formatted(winningPlayer.getFormattedName(), m.winningScore));
+                    printServerMessage("GAME OVER\nCongratulations! Player %s has won with a winning score of %d!\n".formatted(winningPlayer.getFormattedName(), m.scores));
 
                 }
             }

@@ -13,6 +13,10 @@ import SkipBo.Common.protocol.server.Error;
 
 public class ProtocolTranslationLayer {
 
+    public static ServerPayload fromProtocol(String serverProtocol) {return null;}
+
+
+
     public static String toProtocol(ServerPayload serverPayload) {
 
         PlayerTurnInfo playerTurnInfo = serverPayload.playerTurnInfo();
@@ -31,7 +35,15 @@ public class ProtocolTranslationLayer {
             case YOUR_TURN, OPPONENT_TURN -> {
                 yield new Turn(playerTurnInfo);
             }
-            case NOT_YOUR_TURN, DISCARD_PILE_IS_EMPTY, INVALID_CARD_FOR_BUILDING_PILE -> {
+
+            case ROUND_OVER -> {
+                yield new Round(playerTurnInfo);
+            }
+            case GAME_OVER -> {
+                yield new Winner(playerTurnInfo);
+            }
+
+            case NOT_YOUR_TURN, DISCARD_PILE_IS_EMPTY, INVALID_CARD_FOR_BUILDING_PILE, CANNOT_DISCARD_TWICE, CANNOT_END_TURN_WITHOUT_DISCARDING -> {
                 yield new Error(ErrorCode.INVALID_MOVE);
             }
             case UNSUPPORTED_MOVE_TYPE -> {
@@ -47,13 +59,7 @@ public class ProtocolTranslationLayer {
                 yield new Error(ErrorCode.INVALID_COMMAND);
             }
 
-            case ROUND_OVER -> {
-                yield new Round(playerTurnInfo);
-            }
 
-            case GAME_OVER -> {
-                yield new Winner(playerTurnInfo);
-            }
 
             default -> {
                 throw new RuntimeException("Invalid Protocol Command");

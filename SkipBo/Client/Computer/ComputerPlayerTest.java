@@ -91,7 +91,7 @@ class ComputerPlayerTest implements ClientController_Interface {
     @Test
     void handleShutDown() {
 
-        bot.handleShutDown(GameEvent.ROUND_OVER);
+        bot.handleShutDown(GameEvent.GAME_OVER);
         assertFalse(buffer.toString().isBlank());
 
     }

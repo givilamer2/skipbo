@@ -8,6 +8,10 @@ import java.io.Serializable;
 import java.util.List;
 import java.util.UUID;
 
+
+/**
+ * returns an immutable representation of skipbo data
+ */
 public class PlayerTurnInfo implements Serializable {
     public final List<Integer> playerHand;
     public final List<Integer> playersVisibleStockPileCards;
@@ -19,8 +23,7 @@ public class PlayerTurnInfo implements Serializable {
     public final int currentPlayerIndex;
     public final UUID gameID;
 
-    public final int winningScore; //todo change this to winning scores
-    public final int winningPlayerIndex;
+    public final List<Integer> scores;
     public final List<Integer> remainingStockPileCards;
     public final int targetedPlayerIndex;
 
@@ -37,10 +40,10 @@ public class PlayerTurnInfo implements Serializable {
         this.currentPlayerIndex = skipBo.currentPlayerIndex;
         this.startingPlayerIndex = skipBo.startingPlayerIndex;
         this.gameID = skipBo.gameID;
-        this.winningScore = skipBo.winningScore;
-        this.winningPlayerIndex = skipBo.winningPlayerIndex;
+
         this.targetedPlayerIndex = skipBo.playerList.indexOf(playerInfo);
 
+        this.scores = List.copyOf(skipBo.scores);
         this.playerHand = List.copyOf(skipBo.playerHands.get(targetedPlayerIndex));
         this.playersVisibleStockPileCards = skipBo.getVisibleStockPileCards();
         this.playerInfoList = List.copyOf(skipBo.playerList);
@@ -60,10 +63,9 @@ public class PlayerTurnInfo implements Serializable {
         this.currentPlayerIndex = playerTurnInfo.currentPlayerIndex;
         this.startingPlayerIndex = playerTurnInfo.startingPlayerIndex;
         this.gameID = playerTurnInfo.gameID;
-        this.winningScore = playerTurnInfo.winningScore;
-        this.winningPlayerIndex = playerTurnInfo.winningPlayerIndex;
         this.targetedPlayerIndex = playerTurnInfo.targetedPlayerIndex;
 
+        this.scores = (playerTurnInfo.scores == null) ? null : List.copyOf(playerTurnInfo.scores);
         this.playerHand = (playerTurnInfo.playerHand == null) ? null : List.copyOf(playerTurnInfo.playerHand);
         this.playersVisibleStockPileCards = (playerTurnInfo.playersVisibleStockPileCards == null) ? null : List.copyOf(playerTurnInfo.playersVisibleStockPileCards);
         this.playerInfoList = (playerTurnInfo.playerInfoList == null) ? null : List.copyOf(playerTurnInfo.playerInfoList);

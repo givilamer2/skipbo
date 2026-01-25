@@ -80,16 +80,17 @@ public class ServerGameController extends Thread implements SkipBoObserver, Netw
     public void handleNetworkError(NetworkError networkError, ServersClientHandler troubleCausingClient) {
         if (gameEndTriggered) return;
         gameEndTriggered = true;
-        Player player = troubleCausingClient.getPlayer();
-        Utils.debugPrint("Game Controller %s: %s: %s".formatted(Utils.formatUUID(skipBo.gameID), player.getFormattedName(), networkError));
+        Player problemPlayer = troubleCausingClient.getPlayer();
+        Utils.debugPrint("Game Controller %s: %s: %s".formatted(Utils.formatUUID(skipBo.gameID), problemPlayer.getFormattedName(), networkError));
         switch (networkError) {
             case CLIENT_DISCONNECTED -> {
                 sendPayloadToAll(new ServerPayload(GameEvent.CLIENT_DISCONNECTED));
-                serverView.printGameEndingEvent(networkError);
-                closeAllPlayerConnections();
+                serverView.printGameMessage("Client %s disconnected".formatted(problemPlayer.getFormattedName()));
+                skipBo.addPlayerMoveToQueue(new PlayerMove (problemPlayer.playerID, PlayerMoveType.Player_Disconnected, null));
+
             }
             case INVALID_PAYLOAD -> {
-                sendPayloadToOne(player, new ServerPayload(GameEvent.INVALID_PAYLOAD));
+                sendPayloadToOne(problemPlayer, new ServerPayload(GameEvent.INVALID_PAYLOAD));
             }
         }
 
@@ -107,7 +108,7 @@ public class ServerGameController extends Thread implements SkipBoObserver, Netw
             handleChatMessage(playerMove);
         }
         else {
-            skipBo.enqueuePlayerMove(playerMove);
+            skipBo.addPlayerMoveToQueue(playerMove);
         }
 
     }
@@ -145,7 +146,7 @@ public class ServerGameController extends Thread implements SkipBoObserver, Netw
                     sendPayloadToOne(player, serverPayload);
                 }
             }
-            case GameEvent.ROUND_OVER -> {
+            case GameEvent.GAME_OVER -> {
                 for (Player player : skipBo.playerList) {
                     PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipBo, player);
                     serverPayload = new ServerPayload(gameEvent, playerTurnInfo);

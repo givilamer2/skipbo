@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static SkipBo.Common.Enums.GameEvent.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ServerProtocolTranslationLayerTester {
@@ -119,6 +120,123 @@ class ServerProtocolTranslationLayerTester {
 
         String expectedString = "TURN~player1";
         assertEquals(expectedString, protocolString);
+    }
+
+
+    @Test
+    void roundOverTester() {
+
+        skipbo.scores.set(0, 1);
+        skipbo.scores.set(1, 4);
+        skipbo.currentPlayerIndex = 0;
+        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player);
+
+
+        ServerPayload serverPayload = new ServerPayload(GameEvent.ROUND_OVER, playerTurnInfo);
+
+        String protocolString = ProtocolTranslationLayer.toProtocol(serverPayload);
+
+        String expectedString = "ROUND~player1.1,player2.4";
+        assertEquals(expectedString, protocolString);
+    }
+
+
+    @Test
+    void gameOverTester() {
+
+        skipbo.scores.set(0, 1);
+        skipbo.scores.set(1, 4);
+        skipbo.currentPlayerIndex = 0;
+        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player);
+
+
+        ServerPayload serverPayload = new ServerPayload(GameEvent.GAME_OVER, playerTurnInfo);
+
+        String protocolString = ProtocolTranslationLayer.toProtocol(serverPayload);
+
+        String expectedString = "WINNER~player1.1,player2.4";
+        assertEquals(expectedString, protocolString);
+    }
+
+
+
+    @Test
+    void INVALID_MOVE_TESTER() {
+
+        skipbo.currentPlayerIndex = 0;
+        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player);
+
+        for (GameEvent invalidMoveGameEvent : List.of(NOT_YOUR_TURN, DISCARD_PILE_IS_EMPTY, INVALID_CARD_FOR_BUILDING_PILE, CANNOT_DISCARD_TWICE, CANNOT_END_TURN_WITHOUT_DISCARDING)) {
+            ServerPayload serverPayload = new ServerPayload(invalidMoveGameEvent, playerTurnInfo);
+            String protocolString = ProtocolTranslationLayer.toProtocol(serverPayload);
+            String expectedString = "ERROR~206";
+            assertEquals(expectedString, protocolString);
+        }
+
+    }
+
+    @Test
+    void COMMAND_NOT_ALLOWED_TESTER() {
+
+        skipbo.currentPlayerIndex = 0;
+        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player);
+
+        for (GameEvent invalidMoveGameEvent : List.of(UNSUPPORTED_MOVE_TYPE)) {
+            ServerPayload serverPayload = new ServerPayload(invalidMoveGameEvent, playerTurnInfo);
+            String protocolString = ProtocolTranslationLayer.toProtocol(serverPayload);
+            String expectedString = "ERROR~205";
+            assertEquals(expectedString, protocolString);
+        }
+
+    }
+
+
+    @Test
+    void INVALID_ARGUMENT_TESTER() {
+
+        skipbo.currentPlayerIndex = 0;
+        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player);
+
+        for (GameEvent invalidMoveGameEvent : List.of(INDEX_OUT_OF_BOUNDS, CARD_VALUE_NOT_FOUND)) {
+            ServerPayload serverPayload = new ServerPayload(invalidMoveGameEvent, playerTurnInfo);
+            String protocolString = ProtocolTranslationLayer.toProtocol(serverPayload);
+            String expectedString = "ERROR~003";
+            assertEquals(expectedString, protocolString);
+        }
+
+    }
+
+
+    @Test
+    void PLAYER_DISCONNECTED_TESTER() {
+
+        skipbo.currentPlayerIndex = 0;
+        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player);
+
+        for (GameEvent invalidMoveGameEvent : List.of(CLIENT_DISCONNECTED)) {
+            ServerPayload serverPayload = new ServerPayload(invalidMoveGameEvent, playerTurnInfo);
+            String protocolString = ProtocolTranslationLayer.toProtocol(serverPayload);
+            String expectedString = "ERROR~103";
+            assertEquals(expectedString, protocolString);
+        }
+
+    }
+
+
+
+    @Test
+    void INVALID_COMMAND_TESTER() {
+
+        skipbo.currentPlayerIndex = 0;
+        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player);
+
+        for (GameEvent invalidMoveGameEvent : List.of(INVALID_PAYLOAD)) {
+            ServerPayload serverPayload = new ServerPayload(invalidMoveGameEvent, playerTurnInfo);
+            String protocolString = ProtocolTranslationLayer.toProtocol(serverPayload);
+            String expectedString = "ERROR~204";
+            assertEquals(expectedString, protocolString);
+        }
+
     }
 
 }

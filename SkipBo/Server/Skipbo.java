@@ -37,6 +37,7 @@ public class Skipbo {
     public static final int WINNING_BONUS = 25;
     public static final int SKIP_BO_VALUE = 0;
     public static final int LOWEST_CARD_VALUE = 1;
+    public static final int WINNING_THRESHOLD = 500;
 
 
 
@@ -47,6 +48,7 @@ public class Skipbo {
     public static final int NUMBER_OF_SETS = 12;
     public static final int STOCKPILE_SIZE_LESS_PLAYERS = 30;
     public static final int STOCKPILE_SIZE_MORE_PLAYERS = 20;
+
 
 //    //short easy game
 //    public static final int HIGHEST_CARD_VALUE = 5;
@@ -68,21 +70,27 @@ public class Skipbo {
 
     //setup constants
 
+    //meta
     private final List<SkipBoObserver> observers = new ArrayList<>();
     private final BlockingQueue<PlayerMove> incomingPlayerMoveQueue = new LinkedBlockingQueue<>();
 
+
+    //observable game info
+
+    //game exclusive stuff
+
     public final UUID gameID;
-
-
-    private final int noOfCardsDealt;
-    public final int numOfPlayers;
-    public final int startingPlayerIndex;
     public final List<Player> playerList;
+    public final List<Integer> scores;
+    public final int noOfCardsDealt;
+    public final int numOfPlayers;
 
+    public final List<Integer> disconnectedPlayersIndex = new ArrayList<>();
 
+    //round exclusive stuff (changes every round)
 
-
-    //mutatable game info for observers
+    public int startingPlayerIndex;
+    boolean currentPlayerDiscarded;
 
     //secret (obscured from players)
     public List<Integer> drawPile;
@@ -128,7 +136,7 @@ public class Skipbo {
      *   <li>playerMove is added to this game's internal blocking queue, and will be processed by the main game loop</li>
      * </ul>
      */
-    public void enqueuePlayerMove(PlayerMove playerMove) {
+    public void addPlayerMoveToQueue(PlayerMove playerMove) {
         incomingPlayerMoveQueue.add(playerMove);
     }
 
@@ -146,22 +154,23 @@ public class Skipbo {
         this.gameID = Utils.generateUUID(playerList.toString());
 
         //game stuff
-        this.numOfPlayers = playerList.size();
         this.playerList = playerList;
+        this.numOfPlayers = playerList.size();
+        this.scores = new ArrayList<>(Collections.nCopies(numOfPlayers, 0));
 
 
         if (!(numOfPlayers <= MAX_PLAYERS & numOfPlayers >= MIN_PLAYERS)) {
             throw new IllegalStateException(String.format("Number of players is %d instead of [%d, %d]", numOfPlayers, MIN_PLAYERS, MAX_PLAYERS));
         }
 
-        //setup of fixed values
-        this.startingPlayerIndex = ThreadLocalRandom.current().nextInt(numOfPlayers);
         if (numOfPlayers <= 4) {
             noOfCardsDealt = STOCKPILE_SIZE_LESS_PLAYERS;
         }else{
             noOfCardsDealt = STOCKPILE_SIZE_MORE_PLAYERS;
         }
-        initialiseGame();
+        setupNewGame();
+
+
     }
 
     /**
@@ -176,44 +185,86 @@ public class Skipbo {
     public void startGame() {
         notifyObservers(new GameEventWrapper(GameEvent.GAME_STARTED));
 
-        MainGameLoop:
+        GameLoop:
         while (true) {
-            //current player takes turn
-            Player currentPlayer = playerList.get(currentPlayerIndex);
-            
-            //refill hand before the start of every turn
-            if (!drawPile.isEmpty()) refillHand(playerHands.get(currentPlayerIndex), drawPile);
+            notifyObservers(new GameEventWrapper(GameEvent.HAND, playerList.get(currentPlayerIndex)));
+            notifyObservers(new GameEventWrapper(GameEvent.STOCK));
+            RoundLoop:
+            while (true) {
 
-
-            boolean turnEnded = false;
-            while (!turnEnded) {
-                notifyObservers(new GameEventWrapper(GameEvent.TURN_STARTED, currentPlayer));
-                PlayerMove playerMove;
-                try {
-                    playerMove =  incomingPlayerMoveQueue.take();
-                }
-                catch (InterruptedException e) {
-                    return;
+                //dc player check
+                if (disconnectedPlayersIndex.contains(currentPlayerIndex)) {
+                    currentPlayerIndex = (currentPlayerIndex + 1) % numOfPlayers;
+                    continue;
                 }
 
-                GameEventWrapper moveOutcome = validateAndExecuteMove(playerMove, currentPlayer);
-                if (moveOutcome.gameEvent() == GameEvent.MOVE_MADE && playerMove.playerMoveType() == PlayerMoveType.DISCARD){
-                    turnEnded = true;
+                //current player takes turn
+                Player currentPlayer = playerList.get(currentPlayerIndex);
+                currentPlayerDiscarded = false;
+
+                //refill hand before the start of every turn
+                if (!drawPile.isEmpty()) refillHand(playerHands.get(currentPlayerIndex), drawPile);
+
+                TurnLoop:
+                while (true) {
+                    notifyObservers(new GameEventWrapper(GameEvent.TURN_STARTED));
+                    notifyObservers(new GameEventWrapper(GameEvent.HAND, currentPlayer));
+                    PlayerMove playerMove;
+                    try {
+                        playerMove =  incomingPlayerMoveQueue.take();
+                        if (playerMove.playerMoveType() == PlayerMoveType.Player_Disconnected) {
+                            if (numOfPlayers - disconnectedPlayersIndex.size() - 1 < MIN_PLAYERS) break GameLoop;
+                            int disconnectedPlayerIndex = playerList.indexOf(Player.findPlayerFromID(playerList, playerMove.PlayerID()));
+                            disconnectedPlayersIndex.add(disconnectedPlayerIndex);
+
+                            if (currentPlayerIndex == disconnectedPlayerIndex) break TurnLoop;
+                        }
+
+
+                    }
+                    catch (InterruptedException e) {
+                        return;
+                    }
+
+                    GameEventWrapper moveOutcome = validateAndExecuteMove(playerMove, currentPlayer);
+
+
+                    if (moveOutcome.gameEvent() == GameEvent.TURN_ENDED ){
+                        break;
+                    }
+                    notifyObservers(moveOutcome);
+
+                    //win check
+                    if (currentPlayerHasEmptiedStockpile()) break RoundLoop;
+
+                    if (moveOutcome.gameEvent() == GameEvent.MOVE_MADE){
+                        notifyObservers(new GameEventWrapper(GameEvent.STOCK));
+                        notifyObservers(new GameEventWrapper(GameEvent.HAND, currentPlayer));
+
+                    }
                 }
-                notifyObservers(moveOutcome);
-                
-                //win check
-                if (currentPlayerHasEmptiedStockpile()) break MainGameLoop;
+                notifyObservers(new GameEventWrapper(GameEvent.TURN_ENDED));
+                //next targetedPlayer
+                currentPlayerIndex = (currentPlayerIndex + 1) % numOfPlayers;
             }
-            notifyObservers(new GameEventWrapper(GameEvent.TURN_ENDED, currentPlayer));
-            //next targetedPlayer
-            currentPlayerIndex = (currentPlayerIndex + 1) % numOfPlayers;
-        }
 
-        this.winningPlayerIndex = currentPlayerIndex;
-        this.winningScore = calculateWinningScore();
-        notifyObservers(new GameEventWrapper(GameEvent.ROUND_OVER));
+            int roundWinnerIndex = currentPlayerIndex;
+            int roundWinningScore = calculateWinningScore(WINNING_BONUS, roundWinnerIndex, stockPiles, numOfPlayers);
+
+            //update scores
+            this.scores.set(roundWinnerIndex, scores.get(roundWinnerIndex) + roundWinningScore);
+
+            //break if winner score > 500
+            if (scores.get(roundWinnerIndex) >= WINNING_THRESHOLD) break;
+
+            //else start next round
+            notifyObservers(new GameEventWrapper(GameEvent.ROUND_OVER));
+            setupNewGame();
+
+        }
+        notifyObservers(new GameEventWrapper(GameEvent.GAME_OVER));
     }
+
 
 
     /**
@@ -237,6 +288,12 @@ public class Skipbo {
 
         //validates and process player move
         return switch (playerMoveType) {
+
+            case PlayerMoveType.END_TURN -> {
+                if (!currentPlayerDiscarded) yield new GameEventWrapper(GameEvent.CANNOT_END_TURN_WITHOUT_DISCARDING, currentPlayer);
+                yield new GameEventWrapper(GameEvent.TURN_ENDED, currentPlayer);
+            }
+
             case PlayerMoveType.PLAY_FROM_HAND -> {
                 yield playCardFromHand(playerMove, currentPlayer, playerMoveArgList, currentPlayerHand);
             }
@@ -251,7 +308,10 @@ public class Skipbo {
             }
 
             case PlayerMoveType.DISCARD -> {
+                if (currentPlayerDiscarded) yield new GameEventWrapper(GameEvent.CANNOT_DISCARD_TWICE, currentPlayer);
+                currentPlayerDiscarded = true;
                 yield discardCard(playerMove, currentPlayer, playerMoveArgList, currentPlayerHand, currentPlayerDiscard);
+
             }
 
             default -> {
@@ -454,7 +514,7 @@ public class Skipbo {
      * @Requires playerList != null and numOfPlayers > 0
      * @Ensures sets up drawPile, stockPiles, playerHands, discardPiles, buildingPiles and sets currentPlayerIndex
      */
-    private void initialiseGame() {
+    private void setupNewGame() {
         drawPile  = new ArrayList<>();
         stockPiles = new ArrayList<>();
         playerHands = new ArrayList<>();
@@ -510,17 +570,9 @@ public class Skipbo {
 
         }
 
+        startingPlayerIndex = ThreadLocalRandom.current().nextInt(numOfPlayers);
         currentPlayerIndex = startingPlayerIndex;
     }
-
-    /**
-     * @Requires winningPlayerIndex set and stockPiles populated
-     * @Ensures returns calculated total winning score including bonus and penalties
-     */
-    private int calculateWinningScore(){
-        return calculateWinningScore(WINNING_BONUS, winningPlayerIndex, stockPiles, numOfPlayers);
-    }
-
 
 
     /**

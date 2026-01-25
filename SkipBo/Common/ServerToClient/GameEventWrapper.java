@@ -38,5 +38,13 @@ public record GameEventWrapper (GameEvent gameEvent, Player playerInfo, PlayerMo
         this(gameEvent, null, null);
     }
 
-
+    @Override
+    public String toString() {
+        final StringBuilder sb = new StringBuilder("GameEventWrapper{");
+        sb.append("").append(gameEvent);
+        if (playerInfo != null) sb.append(", ").append(playerInfo.getName());
+        if (playerMove != null) sb.append(", ").append(playerMove);
+        sb.append('}');
+        return sb.toString();
+    }
 }
