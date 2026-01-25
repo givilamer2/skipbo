@@ -32,7 +32,7 @@ class ServerProtocolTranslationLayerTester {
     void handTester() {
         var testHand = List.of(0, 1, 2, 3);
         skipbo.playerHands.set(playerIndex, testHand);
-        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player);
+        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player, null);
 
         ServerPayload serverPayload = new ServerPayload(GameEvent.HAND, playerTurnInfo);
 
@@ -44,7 +44,7 @@ class ServerProtocolTranslationLayerTester {
 
     @Test
     void startTester() {
-        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player);
+        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player, null);
 
 
         ServerPayload serverPayload = new ServerPayload(GameEvent.GAME_STARTED, playerTurnInfo);
@@ -61,7 +61,7 @@ class ServerProtocolTranslationLayerTester {
     void stockTesterSkipBo() {
         skipbo.stockPiles.get(playerIndex).set(0, 0);
 
-        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player);
+        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player, null);
 
 
         ServerPayload serverPayload = new ServerPayload(GameEvent.STOCK, playerTurnInfo);
@@ -78,7 +78,7 @@ class ServerProtocolTranslationLayerTester {
     void stockTester2() {
         skipbo.stockPiles.get(playerIndex).set(0, 2);
 
-        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player);
+        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player, null);
 
 
         ServerPayload serverPayload = new ServerPayload(GameEvent.STOCK, playerTurnInfo);
@@ -95,10 +95,10 @@ class ServerProtocolTranslationLayerTester {
     void stockTesterYourTurn() {
 
         skipbo.currentPlayerIndex = 0;
-        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player);
+        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player, null);
 
 
-        ServerPayload serverPayload = new ServerPayload(GameEvent.YOUR_TURN, playerTurnInfo);
+        ServerPayload serverPayload = new ServerPayload(GameEvent.TURN_STARTED, playerTurnInfo);
 
         String protocolString = ProtocolTranslationLayer.toProtocol(serverPayload);
 
@@ -111,10 +111,10 @@ class ServerProtocolTranslationLayerTester {
     void stockTesterOpponentTurn() {
 
         skipbo.currentPlayerIndex = 0;
-        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player);
+        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player, null);
 
 
-        ServerPayload serverPayload = new ServerPayload(GameEvent.OPPONENT_TURN, playerTurnInfo);
+        ServerPayload serverPayload = new ServerPayload(GameEvent.TURN_STARTED, playerTurnInfo);
 
         String protocolString = ProtocolTranslationLayer.toProtocol(serverPayload);
 
@@ -129,7 +129,7 @@ class ServerProtocolTranslationLayerTester {
         skipbo.scores.set(0, 1);
         skipbo.scores.set(1, 4);
         skipbo.currentPlayerIndex = 0;
-        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player);
+        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player, null);
 
 
         ServerPayload serverPayload = new ServerPayload(GameEvent.ROUND_OVER, playerTurnInfo);
@@ -147,7 +147,7 @@ class ServerProtocolTranslationLayerTester {
         skipbo.scores.set(0, 1);
         skipbo.scores.set(1, 4);
         skipbo.currentPlayerIndex = 0;
-        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player);
+        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player, null);
 
 
         ServerPayload serverPayload = new ServerPayload(GameEvent.GAME_OVER, playerTurnInfo);
@@ -164,7 +164,7 @@ class ServerProtocolTranslationLayerTester {
     void INVALID_MOVE_TESTER() {
 
         skipbo.currentPlayerIndex = 0;
-        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player);
+        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player, null);
 
         for (GameEvent invalidMoveGameEvent : List.of(NOT_YOUR_TURN, DISCARD_PILE_IS_EMPTY, INVALID_CARD_FOR_BUILDING_PILE, CANNOT_DISCARD_TWICE, CANNOT_END_TURN_WITHOUT_DISCARDING)) {
             ServerPayload serverPayload = new ServerPayload(invalidMoveGameEvent, playerTurnInfo);
@@ -179,7 +179,7 @@ class ServerProtocolTranslationLayerTester {
     void COMMAND_NOT_ALLOWED_TESTER() {
 
         skipbo.currentPlayerIndex = 0;
-        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player);
+        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player, null);
 
         for (GameEvent invalidMoveGameEvent : List.of(UNSUPPORTED_MOVE_TYPE)) {
             ServerPayload serverPayload = new ServerPayload(invalidMoveGameEvent, playerTurnInfo);
@@ -195,7 +195,7 @@ class ServerProtocolTranslationLayerTester {
     void INVALID_ARGUMENT_TESTER() {
 
         skipbo.currentPlayerIndex = 0;
-        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player);
+        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player, null);
 
         for (GameEvent invalidMoveGameEvent : List.of(INDEX_OUT_OF_BOUNDS, CARD_VALUE_NOT_FOUND)) {
             ServerPayload serverPayload = new ServerPayload(invalidMoveGameEvent, playerTurnInfo);
@@ -211,7 +211,7 @@ class ServerProtocolTranslationLayerTester {
     void PLAYER_DISCONNECTED_TESTER() {
 
         skipbo.currentPlayerIndex = 0;
-        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player);
+        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player, null);
 
         for (GameEvent invalidMoveGameEvent : List.of(CLIENT_DISCONNECTED)) {
             ServerPayload serverPayload = new ServerPayload(invalidMoveGameEvent, playerTurnInfo);
@@ -228,7 +228,7 @@ class ServerProtocolTranslationLayerTester {
     void INVALID_COMMAND_TESTER() {
 
         skipbo.currentPlayerIndex = 0;
-        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player);
+        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player, null);
 
         for (GameEvent invalidMoveGameEvent : List.of(INVALID_PAYLOAD)) {
             ServerPayload serverPayload = new ServerPayload(invalidMoveGameEvent, playerTurnInfo);

@@ -40,18 +40,20 @@ public class PlayerView implements ClientModelObserver {
                 printGameStateNoMenu();
                 printMenu();
             }
-            case OPPONENT_MOVED -> {
-//                printGameStateNoMenu();
-            }
-            case YOU_MOVED -> {
-            }
-            case YOUR_TURN -> {
+            case MOVE_MADE -> {
                 printGameStateNoMenu();
-                printServerMessage("It is your turn, %s!".formatted(m.playerYou.getFormattedName()));
-                printUserPrompt();
             }
-            case OPPONENT_TURN -> {
-                printServerMessage("It is Player %s's turn".formatted(m.playerNames.get(m.currentPlayerIndex)));
+            case TURN_STARTED -> {
+                if(m.currentPlayerIndex == m.yourPlayerIndex) {
+                    printGameStateNoMenu();
+                    printServerMessage("It is your turn, %s!".formatted(m.playerYou.getFormattedName()));
+                    printUserPrompt();
+
+                }
+                else {
+                    printServerMessage("It is Player %s's turn".formatted(m.playerNames.get(m.currentPlayerIndex)));
+
+                }
             }
             case TURN_ENDED -> {
                 printServerMessage("Turn has ended for Player %s".formatted(m.playerNames.get(m.currentPlayerIndex)));

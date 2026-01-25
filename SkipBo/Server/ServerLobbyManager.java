@@ -170,7 +170,7 @@ public class ServerLobbyManager extends Thread implements NetworkController {
             return newClient;
         }
         catch (IOException | ClassNotFoundException | IllegalArgumentException e) {
-            ServerView.printLobbyMessage("Handshake failed (playerInfo not received). Disconnecting "+ clientIPAddress);
+            ServerView.printLobbyMessage("Handshake failed (troubleCausingPlayer not received). Disconnecting "+ clientIPAddress);
             try {
                 client_conn.close();
             }
@@ -204,7 +204,7 @@ public class ServerLobbyManager extends Thread implements NetworkController {
      *
      * @param playerInfo the player to remove
      * @param message message to broadcast
-     * @requires playerInfo != null
+     * @requires troubleCausingPlayer != null
      */
     private void kickClientFromLobby(Player playerInfo, String message) {
         ServersClientHandler problemClient = playerInfoToClientMap.remove(playerInfo);

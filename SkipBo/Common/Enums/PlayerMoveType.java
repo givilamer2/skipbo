@@ -5,11 +5,13 @@ import SkipBo.Common.Utils;
 
 public enum PlayerMoveType {
     PLAY_FROM_HAND ("play", "[card value in hand] [building pile index]",2),
-    PLAY_FROM_DISCARD_PILE("playd", "[discard pile index] [building pile index]",2),
     PLAY_FROM_STOCK_PILE ("plays","[building pile index] (play stockpile's top card)",1),
+    PLAY_FROM_DISCARD_PILE("playd", "[discard pile index] [building pile index]",2),
     DISCARD ("discard", "[card value in hand] [discard pile index]" ,2),
+
+
     END_TURN("end", "ends current turn after discarding" ,0),
-    PRINT_GAME ("game", "(print game state)", 0, String.class, Scope.IN_GAME, true), //0 forces 0 arguments
+    PRINT_GAME ("game", "(requests game state from server)", 0),
 
 
 

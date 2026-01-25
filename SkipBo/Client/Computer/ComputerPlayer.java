@@ -75,7 +75,9 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
     @Override
     public void handleNonEndingGameEvent(GameEvent gameEvent) {
         switch (gameEvent) {
-            case YOUR_TURN -> {
+            case TURN_STARTED -> {
+                if(m.currentPlayerIndex != m.yourPlayerIndex) return;
+
                 //analyse game
 
                 //always play top card first if possible

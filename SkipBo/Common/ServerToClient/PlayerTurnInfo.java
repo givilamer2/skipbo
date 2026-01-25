@@ -24,35 +24,40 @@ public class PlayerTurnInfo implements Serializable {
     public final int currentPlayerIndex;
     public final UUID gameID;
 
-    public final PlayerMove lastPlayerMove;
+    public final PlayerMove playerMove;
 
     public final List<Integer> scores;
     public final List<Integer> remainingStockPileCards;
-    public final int targetedPlayerIndex;
+    public final int handFilterIndex;
+    public final int topCardFilterIndex;
 
     /**
-     * Create a PlayerTurnInfo by extracting state from the Skipbo game for the given player.
+     * Create a CONFIDENTIAL PlayerTurnInfo by extracting state from the Skipbo game ONLY for the given player.
      *
-     * @param skipBo the game instance
-     * @param playerInfo the player to extract info for
+     * @param skipBo     the game instance
+     * @param targetedPlayer the player to extract info for
+     * @param playerMove
      * @requires skipBo != null
-     * @requires playerInfo != null
-     * @ensures \result != null
+     * @requires troubleCausingPlayer != null
+     * @ensures result != null
      */
-    public PlayerTurnInfo(Skipbo skipBo, Player playerInfo) {
+    public PlayerTurnInfo(Skipbo skipBo, Player targetedPlayer, PlayerMove playerMove) {
         this.currentPlayerIndex = skipBo.currentPlayerIndex;
         this.startingPlayerIndex = skipBo.startingPlayerIndex;
         this.gameID = skipBo.gameID;
 
-        this.targetedPlayerIndex = skipBo.playerList.indexOf(playerInfo);
+        this.handFilterIndex = skipBo.playerList.indexOf(targetedPlayer);
+        this.playerHand = List.copyOf(skipBo.playerHands.get(handFilterIndex)); //only sends the hand to targetedPlayer
+
 
         this.scores = List.copyOf(skipBo.scores);
-        this.playerHand = List.copyOf(skipBo.playerHands.get(targetedPlayerIndex));
+
         this.playersVisibleStockPileCards = skipBo.getVisibleStockPileCards();
         this.playerList = List.copyOf(skipBo.playerList);
         this.buildingPiles = List.copyOf(skipBo.buildingPiles);
         this.discardPiles = List.copyOf(skipBo.discardPiles);
         this.remainingStockPileCards = skipBo.getRemainingStockPileCards();
+        this.playerMove = playerMove;
     }
 
     /**
@@ -66,7 +71,8 @@ public class PlayerTurnInfo implements Serializable {
         this.currentPlayerIndex = playerTurnInfo.currentPlayerIndex;
         this.startingPlayerIndex = playerTurnInfo.startingPlayerIndex;
         this.gameID = playerTurnInfo.gameID;
-        this.targetedPlayerIndex = playerTurnInfo.targetedPlayerIndex;
+        this.handFilterIndex = playerTurnInfo.handFilterIndex;
+        this.playerMove = playerTurnInfo.playerMove;
 
         this.scores = (playerTurnInfo.scores == null) ? null : List.copyOf(playerTurnInfo.scores);
         this.playerHand = (playerTurnInfo.playerHand == null) ? null : List.copyOf(playerTurnInfo.playerHand);

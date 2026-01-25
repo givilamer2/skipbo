@@ -128,9 +128,7 @@ public class ServerGameController extends Thread implements SkipBoObserver, Netw
     public void handleSkipBoEvent(Skipbo skipBo, GameEventWrapper gameEventWrapper) {
         //unwraps gameEventWrapper to find optional targetedPlayer
         GameEvent gameEvent = gameEventWrapper.gameEvent();
-        GameEvent.Type gameEventType = gameEvent.getEventType();
-
-        Player targetedPlayer = skipBo.playerList.get(skipBo.currentPlayerIndex);
+        Player troubleCausingPlayer = gameEventWrapper.troubleCausingPlayer();
         PlayerMove playerMove = gameEventWrapper.playerMove();
 
         //set up commonly used variables in switch cases
@@ -140,39 +138,34 @@ public class ServerGameController extends Thread implements SkipBoObserver, Netw
 
         switch (gameEvent) {
             //Send to all
-            case GAME_STARTED, ROUND_OVER, GAME_OVER, TURN_STARTED -> {
+            case GAME_STARTED,
+                 TURN_STARTED,
+                 HAND,
+                 ROUND_OVER, 
+                 GAME_OVER,
+                 MOVE_MADE
+                    -> {
                 for (Player player : skipBo.playerList) {
-                    PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipBo, player);
+                    PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipBo, player, playerMove);
                     serverPayload = new ServerPayload(gameEvent, playerTurnInfo);
                     sendPayloadToOne(player, serverPayload);
                 }
             }
-            case GameEvent.MOVE_MADE -> {
-                PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipBo, targetedPlayer);
-                String moveMadeMessage = null;
-                if (playerMove != null) {
-                    UUID playerIDToFind = playerMove.PlayerID();
-                    String targetedPlayerName = Player.findPlayerFromID(playerToClientHandlers.keySet(), playerIDToFind)
-                                                      .getFormattedName();
-                    moveMadeMessage = "%s made a move: %s".formatted(targetedPlayerName, playerMove);
+            
+            case STOCK -> {
+                for (Player player : skipBo.playerList) {
+                    PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipBo, player, playerMove);
+                    serverPayload = new ServerPayload(gameEvent, playerTurnInfo);
+                    sendPayloadToOne(player, serverPayload);
                 }
-
-                serverPayload = new ServerPayload(GameEvent.YOU_MOVED, moveMadeMessage, playerTurnInfo);
-                sendPayloadToOne(targetedPlayer, serverPayload);
-                for (Player nonPlayerInfo : skipBo.playerList) {
-                    if (!nonPlayerInfo.equals(targetedPlayer)) {
-                        PlayerTurnInfo nonPlayerTurnInfo = new PlayerTurnInfo(skipBo, nonPlayerInfo);
-                        serverPayload = new ServerPayload(GameEvent.OPPONENT_MOVED, moveMadeMessage, nonPlayerTurnInfo);
-                        sendPayloadToOne(nonPlayerInfo, serverPayload);
-                    }
-                }
+                
+                
             }
-
             default -> {
-                switch (gameEventType) {
+                switch (gameEvent.getEventType()) {
                     case INVALID_MOVE -> {
                         serverPayload = new ServerPayload(gameEvent);
-                        sendPayloadToOne(targetedPlayer, serverPayload);
+                        sendPayloadToOne(troubleCausingPlayer, serverPayload);
                     }
                     case GAME_NOTIFICATION, GAME_ENDING_ERROR -> {
                         serverPayload = new ServerPayload(gameEvent);

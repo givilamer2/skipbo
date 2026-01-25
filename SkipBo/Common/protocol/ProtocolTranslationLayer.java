@@ -26,16 +26,18 @@ public class ProtocolTranslationLayer {
             case GAME_STARTED -> {
                 yield new Start(playerTurnInfo);
             }
+            case TURN_STARTED -> {
+                yield new Turn(playerTurnInfo);
+            }
             case HAND -> {
                 yield new Hand(playerTurnInfo);
             }
             case STOCK -> {
                 yield new Stock(playerTurnInfo);
             }
-            case TURN_STARTED -> {
-                yield new Turn(playerTurnInfo);
+            case MOVE_MADE -> {
+                yield new Play(playerTurnInfo);
             }
-
             case ROUND_OVER -> {
                 yield new Round(playerTurnInfo);
             }
@@ -43,9 +45,6 @@ public class ProtocolTranslationLayer {
                 yield new Winner(playerTurnInfo);
             }
 
-            case YOU_MOVED -> {
-                yield new Winner(playerTurnInfo);
-            }
 
             case NOT_YOUR_TURN, DISCARD_PILE_IS_EMPTY, INVALID_CARD_FOR_BUILDING_PILE, CANNOT_DISCARD_TWICE, CANNOT_END_TURN_WITHOUT_DISCARDING -> {
                 yield new Error(ErrorCode.INVALID_MOVE);

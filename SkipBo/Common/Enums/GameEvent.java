@@ -2,8 +2,8 @@ package SkipBo.Common.Enums;
 
 public enum GameEvent {
     //internal server-use only
+    TURN_ENDED(Type.INTERNAL_SERVER_ONLY),
 
-    MOVE_MADE (Type.INTERNAL_SERVER_ONLY),
 
     //server -> client codes below
     //initial connection
@@ -26,24 +26,11 @@ public enum GameEvent {
 
     GAME_STARTED (Type.GAME_STATE_UPDATED),
     TURN_STARTED (Type.GAME_STATE_UPDATED),
-
-
-
     HAND (Type.GAME_STATE_UPDATED),
     STOCK (Type.GAME_STATE_UPDATED),
-
-
-    OPPONENT_MOVED (Type.GAME_STATE_UPDATED),
-    YOU_MOVED (Type.GAME_STATE_UPDATED),
+    MOVE_MADE (Type.GAME_STATE_UPDATED),
     ROUND_OVER(Type.GAME_STATE_UPDATED), //
     GAME_OVER(Type.GAME_STATE_UPDATED), //
-
-
-
-    //notification purposes only
-    YOUR_TURN,
-    OPPONENT_TURN,
-    TURN_ENDED,
 
 
     //invalid moves

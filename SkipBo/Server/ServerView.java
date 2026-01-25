@@ -33,7 +33,7 @@ public class ServerView implements SkipBoObserver {
      * @param playerInfo the player who sent the chat
      * @return formatted chat string
      * @requires playerMove != null
-     * @requires playerInfo != null
+     * @requires troubleCausingPlayer != null
      * @ensures \result != null
      */
     static String formatPlayerChatMessage(PlayerMove playerMove, Player playerInfo) {
@@ -60,7 +60,7 @@ public class ServerView implements SkipBoObserver {
     public void handleSkipBoEvent(Skipbo skipBo, GameEventWrapper gameEventWrapper) {
         var gameEvent = gameEventWrapper.gameEvent();
         String playerName = "";
-        if (gameEventWrapper.playerInfo() != null) playerName = gameEventWrapper.playerInfo().getFormattedName();
+        if (gameEventWrapper.troubleCausingPlayer() != null) playerName = gameEventWrapper.troubleCausingPlayer().getFormattedName();
 
         String text_output = switch (gameEvent) {
             case GameEvent.GAME_STARTED -> {

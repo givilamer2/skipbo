@@ -117,7 +117,7 @@ class ComputerPlayerTest implements ClientController_Interface {
 
         m.yourPlayerIndex = 0;
 
-        bot.handleNonEndingGameEvent(GameEvent.YOUR_TURN);
+        bot.handleNonEndingGameEvent(GameEvent.TURN_STARTED);
         var expected = new PlayerMove(m.playerYou.playerID, PlayerMoveType.DISCARD, List.of(5, 0));
 
         assertEquals(expected, lastPlayerMove);

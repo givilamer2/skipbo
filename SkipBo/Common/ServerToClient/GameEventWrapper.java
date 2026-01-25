@@ -7,7 +7,7 @@ import SkipBo.Common.Player;
 /**
  * Wrapper for game events sent to clients. Carries optional player info and player move.
  */
-public record GameEventWrapper (GameEvent gameEvent, Player playerInfo, PlayerMove playerMove) {
+public record GameEventWrapper (GameEvent gameEvent, Player troubleCausingPlayer, PlayerMove playerMove) {
 
     /**
      * Construct a wrapper with event and player info.
@@ -42,7 +42,7 @@ public record GameEventWrapper (GameEvent gameEvent, Player playerInfo, PlayerMo
     public String toString() {
         final StringBuilder sb = new StringBuilder("GameEventWrapper{");
         sb.append("").append(gameEvent);
-        if (playerInfo != null) sb.append(", ").append(playerInfo.getName());
+        if (troubleCausingPlayer != null) sb.append(", ").append(troubleCausingPlayer.getName());
         if (playerMove != null) sb.append(", ").append(playerMove);
         sb.append('}');
         return sb.toString();

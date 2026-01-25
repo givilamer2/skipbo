@@ -187,7 +187,7 @@ public class Skipbo {
 
         GameLoop:
         while (true) {
-            notifyObservers(new GameEventWrapper(GameEvent.HAND, playerList.get(currentPlayerIndex)));
+            notifyObservers(new GameEventWrapper(GameEvent.HAND));
             notifyObservers(new GameEventWrapper(GameEvent.STOCK));
             RoundLoop:
             while (true) {
@@ -208,7 +208,7 @@ public class Skipbo {
                 TurnLoop:
                 while (true) {
                     notifyObservers(new GameEventWrapper(GameEvent.TURN_STARTED));
-                    notifyObservers(new GameEventWrapper(GameEvent.HAND, currentPlayer));
+                    notifyObservers(new GameEventWrapper(GameEvent.HAND));
                     PlayerMove playerMove;
                     try {
                         playerMove =  incomingPlayerMoveQueue.take();

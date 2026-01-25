@@ -46,7 +46,7 @@ public class ClientsServerHandler {
      *
      * @param playerInfo player information to send
      * @return true if handshake succeeded
-     * @requires playerInfo != null
+     * @requires troubleCausingPlayer != null
      */
     public boolean initialiseHandshake(Player playerInfo) {
         sendObject(playerInfo);
