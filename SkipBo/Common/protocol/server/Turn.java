@@ -13,7 +13,7 @@ public class Turn implements Command {
     public String player;
 
     public Turn(PlayerTurnInfo playerTurnInfo){
-        this.player = playerTurnInfo.playerInfoList.get(playerTurnInfo.currentPlayerIndex).getName();
+        this.player = playerTurnInfo.playerList.get(playerTurnInfo.currentPlayerIndex).getName();
     }
     
     @Override

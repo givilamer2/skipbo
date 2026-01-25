@@ -92,8 +92,8 @@ public class ClientModel {
     public void updateState(PlayerTurnInfo playerTurnInfo){
         //unwraps playerTurnInfo and force updates everything
         playerNames = new ArrayList<>();
-        for (int playerIndex = 0; playerIndex < playerTurnInfo.playerInfoList.size(); playerIndex++) {
-            Player playerInfo = playerTurnInfo.playerInfoList.get(playerIndex);
+        for (int playerIndex = 0; playerIndex < playerTurnInfo.playerList.size(); playerIndex++) {
+            Player playerInfo = playerTurnInfo.playerList.get(playerIndex);
             if (playerInfo.playerID.equals(playerYou.playerID)) yourPlayerIndex = playerIndex;
             playerNames.add(playerInfo.getName());
 
@@ -106,7 +106,7 @@ public class ClientModel {
 
         buildingPiles  = playerTurnInfo.buildingPiles;
         playersDiscardPiles  = playerTurnInfo.discardPiles;
-        playerInfoList = playerTurnInfo.playerInfoList;
+        playerInfoList = playerTurnInfo.playerList;
         currentPlayerIndex  = playerTurnInfo.currentPlayerIndex;
         startingPlayerIndex = playerTurnInfo.startingPlayerIndex;
 

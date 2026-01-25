@@ -7,7 +7,6 @@ import SkipBo.Common.protocol.Command;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * Server Command
@@ -20,7 +19,7 @@ public class Winner implements Command {
 
     public Winner(PlayerTurnInfo playerTurnInfo){
         var scores =  playerTurnInfo.scores;
-        var playerNames = playerTurnInfo.playerInfoList.stream().map(Player::getName).toList();
+        var playerNames = playerTurnInfo.playerList.stream().map(Player::getName).toList();
 
         if (scores.size() != playerNames.size()) throw new RuntimeException("Size of scores do not match playernames in PlayerTurnInfo");
 

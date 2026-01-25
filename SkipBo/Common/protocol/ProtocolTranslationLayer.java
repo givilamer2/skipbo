@@ -32,7 +32,7 @@ public class ProtocolTranslationLayer {
             case STOCK -> {
                 yield new Stock(playerTurnInfo);
             }
-            case YOUR_TURN, OPPONENT_TURN -> {
+            case TURN_STARTED -> {
                 yield new Turn(playerTurnInfo);
             }
 
@@ -40,6 +40,10 @@ public class ProtocolTranslationLayer {
                 yield new Round(playerTurnInfo);
             }
             case GAME_OVER -> {
+                yield new Winner(playerTurnInfo);
+            }
+
+            case YOU_MOVED -> {
                 yield new Winner(playerTurnInfo);
             }
 

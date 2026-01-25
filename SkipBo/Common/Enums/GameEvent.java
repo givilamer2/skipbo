@@ -2,7 +2,7 @@ package SkipBo.Common.Enums;
 
 public enum GameEvent {
     //internal server-use only
-    TURN_STARTED (Type.INTERNAL_SERVER_ONLY),
+
     MOVE_MADE (Type.INTERNAL_SERVER_ONLY),
 
     //server -> client codes below
@@ -23,7 +23,12 @@ public enum GameEvent {
 
     //in game only events
 
+
     GAME_STARTED (Type.GAME_STATE_UPDATED),
+    TURN_STARTED (Type.GAME_STATE_UPDATED),
+
+
+
     HAND (Type.GAME_STATE_UPDATED),
     STOCK (Type.GAME_STATE_UPDATED),
 

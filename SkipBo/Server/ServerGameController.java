@@ -139,35 +139,12 @@ public class ServerGameController extends Thread implements SkipBoObserver, Netw
         Utils.debugPrint("Game %s: %s".formatted(Utils.formatUUID(skipBo.gameID),gameEvent));
 
         switch (gameEvent) {
-            case GameEvent.GAME_STARTED -> {
+            //Send to all
+            case GAME_STARTED, ROUND_OVER, GAME_OVER, TURN_STARTED -> {
                 for (Player player : skipBo.playerList) {
                     PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipBo, player);
                     serverPayload = new ServerPayload(gameEvent, playerTurnInfo);
                     sendPayloadToOne(player, serverPayload);
-                }
-            }
-            case GameEvent.GAME_OVER -> {
-                for (Player player : skipBo.playerList) {
-                    PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipBo, player);
-                    serverPayload = new ServerPayload(gameEvent, playerTurnInfo);
-                    sendPayloadToOne(player, serverPayload);
-                    //todo need to continue the next round
-                }
-            }
-
-            case GameEvent.TURN_ENDED -> {
-                serverPayload = new ServerPayload(GameEvent.TURN_ENDED);
-                sendPayloadToAll(serverPayload);
-            }
-            case GameEvent.TURN_STARTED -> {
-                PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipBo, targetedPlayer);
-                serverPayload = new ServerPayload(GameEvent.YOUR_TURN, playerTurnInfo);
-                sendPayloadToOne(targetedPlayer, serverPayload);
-                for (Player player : skipBo.playerList) {
-                    if (!player.equals(targetedPlayer)) {
-                        serverPayload = new ServerPayload(GameEvent.OPPONENT_TURN);
-                        sendPayloadToOne(player, serverPayload);
-                    }
                 }
             }
             case GameEvent.MOVE_MADE -> {

@@ -1,5 +1,6 @@
 package SkipBo.Common.protocol.server;
 
+import SkipBo.Common.ServerToClient.PlayerTurnInfo;
 import SkipBo.Common.protocol.Command;
 
 import javax.swing.text.Position;
@@ -21,6 +22,17 @@ public class Play implements Command {
         this.to = to;
         this.player = player;
     }
+
+    public Play(PlayerTurnInfo playerTurnInfo){
+        this.player = playerTurnInfo.playerList.get(playerTurnInfo.currentPlayerIndex).getName();
+
+
+        this.from = from;
+        this.to = to;
+
+    }
+
+
 
     @Override
     public String transformToProtocolString() {
