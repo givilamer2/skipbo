@@ -45,6 +45,10 @@ public class ProtocolTranslationLayer {
                 yield new Winner(playerTurnInfo);
             }
 
+            case TABLE -> {
+                yield new Table(playerTurnInfo);
+            }
+
 
             case NOT_YOUR_TURN, DISCARD_PILE_IS_EMPTY, INVALID_CARD_FOR_BUILDING_PILE, CANNOT_DISCARD_TWICE, CANNOT_END_TURN_WITHOUT_DISCARDING -> {
                 yield new Error(ErrorCode.INVALID_MOVE);

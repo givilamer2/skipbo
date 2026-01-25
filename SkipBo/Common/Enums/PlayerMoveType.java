@@ -11,7 +11,7 @@ public enum PlayerMoveType {
 
 
     END_TURN("end", "ends current turn after discarding" ,0),
-    PRINT_GAME ("game", "(requests game state from server)", 0),
+    TABLE("game", "(requests game state from server)", 0),
 
 
 

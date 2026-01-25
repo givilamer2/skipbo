@@ -21,7 +21,7 @@ public enum GameEvent {
 
 
 
-    //in game only events
+    //in-game only events
 
 
     GAME_STARTED (Type.GAME_STATE_UPDATED),
@@ -29,8 +29,9 @@ public enum GameEvent {
     HAND (Type.GAME_STATE_UPDATED),
     STOCK (Type.GAME_STATE_UPDATED),
     MOVE_MADE (Type.GAME_STATE_UPDATED),
-    ROUND_OVER(Type.GAME_STATE_UPDATED), //
-    GAME_OVER(Type.GAME_STATE_UPDATED), //
+    ROUND_OVER(Type.GAME_STATE_UPDATED),
+    GAME_OVER(Type.GAME_STATE_UPDATED),
+    TABLE(Type.GAME_STATE_UPDATED),
 
 
     //invalid moves

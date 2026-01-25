@@ -27,6 +27,13 @@ public record PlayerMove(UUID PlayerID, PlayerMoveType playerMoveType, List argu
     }
 
     /**
+     * Empty move args convenience constructor
+     */
+    public PlayerMove(UUID PlayerID, PlayerMoveType playerMoveType) {
+        this(PlayerID, playerMoveType, List.of());
+    }
+
+    /**
      * Copy constructor for PlayerMove.
      *
      * @param playerMove the move to copy

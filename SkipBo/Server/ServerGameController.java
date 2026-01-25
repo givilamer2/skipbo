@@ -106,7 +106,17 @@ public class ServerGameController extends Thread implements SkipBoObserver, Netw
         if (!skipBo.gameID.equals(clientPayload.gameID())) throw new RuntimeException("Game not found");
         PlayerMove playerMove = clientPayload.playerMove();
         if (playerMove.playerMoveType() == PlayerMoveType.CHAT) {
-            handleChatMessage(playerMove);
+            Player player = Player.findPlayerFromID(this.skipBo.playerList, playerMove.PlayerID());
+            String formatted_chat_message = ServerView.formatPlayerChatMessage(playerMove, player);
+            serverView.printGameMessage(formatted_chat_message);
+            sendPayloadToOne(player, new ServerPayload(GameEvent.CHAT_FROM_YOU, formatted_chat_message, null));
+            sendPayloadToAllExcept(player, new ServerPayload(GameEvent.CHAT_FROM_OTHERS, formatted_chat_message, null));
+        }
+        if (playerMove.playerMoveType() == PlayerMoveType.TABLE) {
+            Player player = Player.findPlayerFromID(this.skipBo.playerList, playerMove.PlayerID());
+            PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipBo, player, null, -1);
+            sendPayloadToOne(player, new ServerPayload(GameEvent.TABLE,  playerTurnInfo));
+
         }
         else {
             skipBo.addPlayerMoveToQueue(playerMove);
@@ -201,23 +211,6 @@ public class ServerGameController extends Thread implements SkipBoObserver, Netw
         for (ServersClientHandler serversClientHandler : playerToClientHandlers.values()) {
             serversClientHandler.killClient();
         }
-    }
-
-    /**
-     * Handle a chat message PlayerMove by formatting and dispatching it to the relevant clients.
-     *
-     * @param playerMove the PlayerMove that represents a chat message
-     */
-    private void handleChatMessage(PlayerMove playerMove) {
-
-        Player playerInfo = this.skipBo.playerList.stream()
-                                                  .filter(p -> p.samePlayerID(playerMove.PlayerID()))
-                                                  .findAny()
-                                                  .get();
-        String formatted_chat_message = ServerView.formatPlayerChatMessage(playerMove, playerInfo);
-        serverView.printGameMessage(formatted_chat_message);
-        sendPayloadToOne(playerInfo, new ServerPayload(GameEvent.CHAT_FROM_YOU, formatted_chat_message, null));
-        sendPayloadToAllExcept(playerInfo, new ServerPayload(GameEvent.CHAT_FROM_OTHERS, formatted_chat_message, null));
     }
 
 

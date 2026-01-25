@@ -110,15 +110,17 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
                     }
                     if (chosenDiscardPileIndex == -1) chosenDiscardPileIndex = 0;
                     var args = Arrays.asList(highestCardValue, chosenDiscardPileIndex);
-                    PlayerMove playerMove = new PlayerMove(m.playerYou.playerID, PlayerMoveType.DISCARD, args);
 
 
+                    PlayerMove discard = new PlayerMove(m.playerYou.playerID, PlayerMoveType.DISCARD, args);
+                    PlayerMove endTurn = new PlayerMove(m.playerYou.playerID, PlayerMoveType.END_TURN);
 
-
-                    clientController.sendPlayerMove(playerMove);
+                    clientController.sendPlayerMove(discard);
+                    clientController.sendPlayerMove(endTurn);
 
                     if (!muteMoveMessages) {
-                        botPrint(String.valueOf(playerMove));
+                        botPrint(String.valueOf(discard));
+                        botPrint(String.valueOf(endTurn));
                         sendRandomMessage();
                     }
 

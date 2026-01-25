@@ -76,7 +76,7 @@ public class PlayerTUI  implements SkipBoPlayer, ClientModelObserver {
                     case PRINT_MENU -> {
                         playerView.printMenu();
                     }
-                    case PRINT_GAME -> {
+                    case TABLE -> {
                         playerView.printGameStateNoMenu();
                     }
                 }

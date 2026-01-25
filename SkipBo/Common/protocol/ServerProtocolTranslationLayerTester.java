@@ -158,6 +158,36 @@ class ServerProtocolTranslationLayerTester {
         assertEquals(expectedString, protocolString);
     }
 
+    @Test
+    void Table_Tester() {
+
+        skipbo.buildingPiles.get(0).add(0);
+        skipbo.buildingPiles.get(1).add(5);
+        skipbo.buildingPiles.get(2).add(3);
+        skipbo.buildingPiles.get(3).add(11);
+
+
+        skipbo.stockPiles.get(playerIndex).set(0, 0);
+        skipbo.stockPiles.get(playerIndex2).set(0, 1);
+
+        skipbo.discardPiles.get(playerIndex).get(0).add(3);
+        skipbo.discardPiles.get(playerIndex).get(1).add(3);
+        skipbo.discardPiles.get(playerIndex).get(3).add(2);
+        skipbo.discardPiles.get(playerIndex2).get(0).add(7);
+        skipbo.discardPiles.get(playerIndex2).get(2).add(7);
+        skipbo.discardPiles.get(playerIndex2).get(3).add(10);
+
+
+        skipbo.currentPlayerIndex = 0;
+        PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player, null, -1);
+        ServerPayload serverPayload = new ServerPayload(GameEvent.TABLE, playerTurnInfo);
+        String protocolString = ProtocolTranslationLayer.toProtocol(serverPayload);
+
+        String expectedString = "TABLE~SB.5.3.11~player1.SB.3.3.X.2,player2.1.7.X.7.10";
+        assertEquals(expectedString, protocolString);
+
+    }
+
 
 
     @Test
@@ -238,5 +268,8 @@ class ServerProtocolTranslationLayerTester {
         }
 
     }
+
+
+
 
 }
