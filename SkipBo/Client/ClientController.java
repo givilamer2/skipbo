@@ -11,6 +11,10 @@ import SkipBo.Common.ClientToServer.PlayerMove;
 import SkipBo.Common.ClientToServer.ClientPayload;
 import SkipBo.Common.Player;
 import SkipBo.Common.ServerToClient.ServerPayload;
+import SkipBo.Common.protocol.Command;
+import SkipBo.Common.protocol.ProtocolTranslationLayer;
+import SkipBo.Common.protocol.server.Start;
+import SkipBo.Common.protocol.server.Welcome;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -125,6 +129,27 @@ public class ClientController extends Thread implements ClientController_Interfa
             clientModel.updateState(serverPayload.playerTurnInfo());
         }
         skipBoPlayer.handleNonEndingGameEvent(gameEvent);
+
+    }
+
+    @Override
+    public void handleWelcome(Welcome welcome) {
+        currentScope  = PlayerMoveType.Scope.LOBBY;
+        clientModel.initialiseWelcome(welcome);
+
+    }
+
+    @Override
+    public void handleServerCommand(Command serverCommand) {
+        switch (serverCommand) {
+            case Start start -> {currentScope  = PlayerMoveType.Scope.IN_GAME;}
+
+
+            default -> {}
+        }
+
+
+        skipBoPlayer.handleServerCommand(serverCommand);
 
     }
 

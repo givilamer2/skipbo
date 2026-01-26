@@ -3,8 +3,12 @@ package SkipBo.Client.Interfaces;
 import SkipBo.Common.ClientToServer.PlayerMove;
 import SkipBo.Common.Enums.GameEvent;
 import SkipBo.Common.ServerToClient.ServerPayload;
+import SkipBo.Common.protocol.Command;
+import SkipBo.Common.protocol.server.Welcome;
 
 public interface ClientController_Interface {
+
+    void handleServerCommand(Command serverCommand);
 
     /**
      * Send a validated player move to the server-side handler.
@@ -26,4 +30,7 @@ public interface ClientController_Interface {
      * @requires serverPayload != null
      */
     void handleServerPayload(ServerPayload serverPayload);
+
+
+    void handleWelcome(Welcome welcome);
 }

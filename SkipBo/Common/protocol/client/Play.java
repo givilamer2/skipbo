@@ -9,7 +9,7 @@ import SkipBo.Common.protocol.common.position.Position;
  */
 public class Play implements Command {
 
-    public static final String COMMAND = "PLAY";
+    public static final String COMMAND = clientSide.PLAY.toString();
     public Position from;
     public Position to;
 

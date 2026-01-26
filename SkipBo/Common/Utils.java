@@ -6,7 +6,7 @@ import java.util.Scanner;
 import java.util.UUID;
 
 public class Utils {
-    public static boolean debug = false;
+    public static boolean debug = true;
     public static final String delimiter = " ";
     public static final String argsDelimiter = ",";
     public static final String argDelimiter = ".";

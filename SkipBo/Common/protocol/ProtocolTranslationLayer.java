@@ -7,17 +7,81 @@ import SkipBo.Common.protocol.common.ErrorCode;
 import SkipBo.Common.protocol.server.*;
 import SkipBo.Common.protocol.server.Error;
 
+import java.lang.reflect.InvocationTargetException;
+import java.util.Arrays;
+
 /**
  * Goal is to be able to plug this into ServersClientHandler and ClientServersHandler
  */
 
 public class ProtocolTranslationLayer {
 
-    public static ServerPayload fromProtocol(String serverProtocol) {return null;}
+    public static Command fromServerProtocol(String protocol) {
+
+//        String protocol = "HAND~1.3.5";
+        String[] split = protocol.split(Command.SEPERATOR);
+
+        String protocolHeader = split[0];
+
+        String[] protocolArgs = Arrays.copyOfRange(split, 1, split.length);
+        Command.ProtocolArgsWrapper argsWrapper = new Command.ProtocolArgsWrapper(protocolArgs);
+
+        Command.serverSide serverSide = Command.serverSide.valueOf(protocolHeader);
+        Class<? extends Command> clazz = serverSide.getClazz();
+
+        Command translatedCommand = null;
+        try {
+            translatedCommand = clazz.getDeclaredConstructor(Command.ProtocolArgsWrapper.class).newInstance(argsWrapper);
+        }
+        catch (InstantiationException | InvocationTargetException | NoSuchMethodException | IllegalAccessException e ) {
+            throw new RuntimeException(e);
+        }
+
+//        translatedCommand =  switch (serverSide) {
+//            case WELCOME -> new Welcome(argsWrapper);
+//            case WINNER -> null;
+//            case TURN -> null;
+//            case TABLE -> null;
+//            case STOCK -> null;
+//            case START -> null;
+//            case ROUND -> null;
+//            case PLAY -> null;
+//            case HAND -> null;
+//            case ERROR -> null;
+//            case CHAT -> null;
+//            case QUEUE -> null;
+//        };
+
+        return translatedCommand;
+    }
+
+
+    public static Command fromClientProtocol(String protocol) {
+
+//        String protocol = "HAND~1.3.5";
+        String[] split = protocol.split(Command.SEPERATOR);
+
+        String protocolHeader = split[0];
+
+        String[] protocolArgs = Arrays.copyOfRange(split, 1, split.length);
+        var argsWrapper = new Command.ProtocolArgsWrapper(protocolArgs);
+
+        Class<? extends Command> clazz = Command.serverSide.valueOf(protocolHeader).getClazz();
+
+        Command translatedCommand = null;
+        try {
+            translatedCommand = clazz.getDeclaredConstructor(Command.ProtocolArgsWrapper.class).newInstance(argsWrapper);
+        }
+        catch (InstantiationException | InvocationTargetException | NoSuchMethodException | IllegalAccessException e ) {
+            throw new RuntimeException(e);
+        }
+
+        return translatedCommand;
+    }
 
 
 
-    public static String toProtocol(ServerPayload serverPayload) {
+    public static String toServerProtocol(ServerPayload serverPayload) {
 
         PlayerTurnInfo playerTurnInfo = serverPayload.playerTurnInfo();
         GameEvent gameEvent = serverPayload.gameEvent();

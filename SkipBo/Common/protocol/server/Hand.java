@@ -12,13 +12,22 @@ import java.util.List;
  */
 public class Hand implements Command {
 
-    public static final String COMMAND = "HAND";
-    public List<String> cards;
+    public static final String COMMAND = serverSide.HAND.toString();
+    public String[] cards;
 
 
     public Hand(PlayerTurnInfo playerTurnInfo) {
-        this.cards = playerTurnInfo.playerHand.stream().map(Card::toStringRepr).toList();
+        this.cards = playerTurnInfo.playerHand.stream().map(Card::toStringRepr).toArray(String[]::new);
     }
+
+
+    //translation logic here
+    public Hand(ProtocolArgsWrapper protocolArgs) {
+        String[] args = protocolArgs.args();
+        if (args.length != 1) throw new RuntimeException();
+        this.cards = args[0].split(LIST_SEPERATOR);
+    }
+
     
     @Override
     public String transformToProtocolString() {

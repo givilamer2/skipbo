@@ -12,7 +12,8 @@ import java.util.stream.Stream;
  */
 public class Welcome implements Command {
 
-    public static final String COMMAND = "WELCOME";
+    public static final String COMMAND = serverSide.WELCOME.toString();
+
     public String playerName;
     public Feature[] supportedFeatures;
 
@@ -21,6 +22,22 @@ public class Welcome implements Command {
         this.playerName = name;
         this.supportedFeatures = supportedFeatures;
     }
+
+    //translation logic here
+    public Welcome(ProtocolArgsWrapper protocolArgs) {
+        String[] args = protocolArgs.args();
+        if (args.length != 2) throw new RuntimeException();
+        this.playerName = args[0];
+        String[] splitSecondArgs = args[1].split(LIST_SEPERATOR);
+        supportedFeatures = new Feature[splitSecondArgs.length];
+        for (int i = 0; i < splitSecondArgs.length; i++) {
+            String splitFirstArg = splitSecondArgs[i];
+            Feature feature = Feature.lookup( splitFirstArg);
+            supportedFeatures[i] = feature;
+        }
+    }
+
+
 
     @Override
     public String transformToProtocolString() {
@@ -32,6 +49,6 @@ public class Welcome implements Command {
                     .sorted()
                     .map(Feature::getLetter)
                     .map(Object::toString)
-                    .collect(Collectors.joining());
+                    .collect(Collectors.joining(LIST_SEPERATOR));
     }
 }

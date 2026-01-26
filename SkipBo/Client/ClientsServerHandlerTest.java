@@ -5,6 +5,8 @@ import SkipBo.Common.ClientToServer.PlayerMove;
 import SkipBo.Common.Enums.GameEvent;
 import SkipBo.Common.Player;
 import SkipBo.Common.ServerToClient.ServerPayload;
+import SkipBo.Common.protocol.Command;
+import SkipBo.Common.protocol.server.Welcome;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -170,6 +172,9 @@ class ClientsServerHandlerTest implements ClientController_Interface {
 
     }
 
+    @Override
+    public void handleServerCommand(Command serverCommand) {} //todo add tests
+
     /**
      * @Requires not used in this test harness
      * @Ensures this implementation ignores incoming PlayerMove (no-op)
@@ -191,5 +196,10 @@ class ClientsServerHandlerTest implements ClientController_Interface {
     @Override
     public void handleServerPayload(ServerPayload serverPayload) {
         lastServerPayloadReceived = serverPayload;
+    }
+
+    @Override
+    public void handleWelcome(Welcome welcome) {
+
     }
 }

@@ -2,6 +2,7 @@ package SkipBo.Client.Interfaces;
 
 import SkipBo.Common.Player;
 import SkipBo.Common.Enums.GameEvent;
+import SkipBo.Common.protocol.Command;
 
 public interface SkipBoPlayer {
     /**
@@ -50,4 +51,6 @@ public interface SkipBoPlayer {
      * @requires message != null
      */
     void handleChatFromYou(String message);
+
+    void handleServerCommand(Command command);
 }

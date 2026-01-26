@@ -10,6 +10,8 @@ import SkipBo.Common.Player;
 import SkipBo.Common.Enums.GameEvent;
 import SkipBo.Common.Enums.PlayerMoveType;
 import SkipBo.Common.Utils;
+import SkipBo.Common.protocol.Command;
+import SkipBo.Common.protocol.server.Hand;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -193,6 +195,28 @@ public class ComputerPlayer implements SkipBoPlayer, ClientModelObserver {
 
     @Override
     public void handleChatFromYou(String message) {
+    }
+
+    @Override
+    public void handleServerCommand(Command command) {
+        switch (command) {
+            case Hand hand-> {
+                var args = Arrays.asList(hand.cards[0], 0);
+                PlayerMove discard = new PlayerMove(m.playerYou.playerID, PlayerMoveType.DISCARD, args);
+                PlayerMove endTurn = new PlayerMove(m.playerYou.playerID, PlayerMoveType.END_TURN);
+
+                clientController.sendPlayerMove(discard);
+                clientController.sendPlayerMove(endTurn);
+
+                if (!muteMoveMessages) {
+                    botPrint(String.valueOf(discard));
+                    botPrint(String.valueOf(endTurn));
+                    sendRandomMessage();
+                }
+
+            }
+            default -> {}//ignored
+        }
     }
 
     /**

@@ -8,7 +8,7 @@ import SkipBo.Common.protocol.Command;
  */
 public class Game implements Command {
 
-    public static final String COMMAND = "GAME";
+    public static final String COMMAND = clientSide.GAME.toString();
     public int numberOfPlayers;
 
     public Game(int numberOfPlayers){

@@ -8,7 +8,7 @@ import SkipBo.Common.protocol.Command;
  */
 public class End implements Command {
 
-    public static final String COMMAND = "END";
+    public static final String COMMAND = clientSide.END.toString();
 
     @Override
     public String transformToProtocolString() {

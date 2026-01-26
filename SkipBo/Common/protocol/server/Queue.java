@@ -8,7 +8,7 @@ import SkipBo.Common.protocol.Command;
  */
 public class Queue implements Command {
 
-    public static final String COMMAND = "QUEUE";
+    public static final String COMMAND = serverSide.QUEUE.toString();
 
     @Override
     public String transformToProtocolString() {

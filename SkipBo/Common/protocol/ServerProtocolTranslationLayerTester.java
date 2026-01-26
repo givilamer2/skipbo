@@ -4,6 +4,8 @@ import SkipBo.Common.Enums.GameEvent;
 import SkipBo.Common.Player;
 import SkipBo.Common.ServerToClient.PlayerTurnInfo;
 import SkipBo.Common.ServerToClient.ServerPayload;
+import SkipBo.Common.protocol.common.Feature;
+import SkipBo.Common.protocol.server.Welcome;
 import SkipBo.Server.Skipbo;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -11,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static SkipBo.Common.Enums.GameEvent.*;
+import static SkipBo.Common.protocol.ProtocolTranslationLayer.fromServerProtocol;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ServerProtocolTranslationLayerTester {
@@ -36,7 +39,7 @@ class ServerProtocolTranslationLayerTester {
 
         ServerPayload serverPayload = new ServerPayload(GameEvent.HAND, playerTurnInfo);
 
-        String protocolString = ProtocolTranslationLayer.toProtocol(serverPayload);
+        String protocolString = ProtocolTranslationLayer.toServerProtocol(serverPayload);
         String expectedString = "HAND~SB,1,2,3";
 
         assertEquals(expectedString, protocolString);
@@ -49,7 +52,7 @@ class ServerProtocolTranslationLayerTester {
 
         ServerPayload serverPayload = new ServerPayload(GameEvent.GAME_STARTED, playerTurnInfo);
 
-        String protocolString = ProtocolTranslationLayer.toProtocol(serverPayload);
+        String protocolString = ProtocolTranslationLayer.toServerProtocol(serverPayload);
 
         String expectedString = "START~player1,player2";
 
@@ -66,7 +69,7 @@ class ServerProtocolTranslationLayerTester {
 
         ServerPayload serverPayload = new ServerPayload(GameEvent.STOCK, playerTurnInfo);
 
-        String protocolString = ProtocolTranslationLayer.toProtocol(serverPayload);
+        String protocolString = ProtocolTranslationLayer.toServerProtocol(serverPayload);
 
         String expectedString = "STOCK~player1~SB";
 
@@ -83,7 +86,7 @@ class ServerProtocolTranslationLayerTester {
 
         ServerPayload serverPayload = new ServerPayload(GameEvent.STOCK, playerTurnInfo);
 
-        String protocolString = ProtocolTranslationLayer.toProtocol(serverPayload);
+        String protocolString = ProtocolTranslationLayer.toServerProtocol(serverPayload);
 
         String expectedString = "STOCK~player1~2";
 
@@ -100,7 +103,7 @@ class ServerProtocolTranslationLayerTester {
 
         ServerPayload serverPayload = new ServerPayload(GameEvent.TURN_STARTED, playerTurnInfo);
 
-        String protocolString = ProtocolTranslationLayer.toProtocol(serverPayload);
+        String protocolString = ProtocolTranslationLayer.toServerProtocol(serverPayload);
 
         String expectedString = "TURN~player1";
         assertEquals(expectedString, protocolString);
@@ -116,7 +119,7 @@ class ServerProtocolTranslationLayerTester {
 
         ServerPayload serverPayload = new ServerPayload(GameEvent.TURN_STARTED, playerTurnInfo);
 
-        String protocolString = ProtocolTranslationLayer.toProtocol(serverPayload);
+        String protocolString = ProtocolTranslationLayer.toServerProtocol(serverPayload);
 
         String expectedString = "TURN~player1";
         assertEquals(expectedString, protocolString);
@@ -134,7 +137,7 @@ class ServerProtocolTranslationLayerTester {
 
         ServerPayload serverPayload = new ServerPayload(GameEvent.ROUND_OVER, playerTurnInfo);
 
-        String protocolString = ProtocolTranslationLayer.toProtocol(serverPayload);
+        String protocolString = ProtocolTranslationLayer.toServerProtocol(serverPayload);
 
         String expectedString = "ROUND~player1.1,player2.4";
         assertEquals(expectedString, protocolString);
@@ -152,7 +155,7 @@ class ServerProtocolTranslationLayerTester {
 
         ServerPayload serverPayload = new ServerPayload(GameEvent.GAME_OVER, playerTurnInfo);
 
-        String protocolString = ProtocolTranslationLayer.toProtocol(serverPayload);
+        String protocolString = ProtocolTranslationLayer.toServerProtocol(serverPayload);
 
         String expectedString = "WINNER~player1.1,player2.4";
         assertEquals(expectedString, protocolString);
@@ -181,7 +184,7 @@ class ServerProtocolTranslationLayerTester {
         skipbo.currentPlayerIndex = 0;
         PlayerTurnInfo playerTurnInfo = new PlayerTurnInfo(skipbo, player, null, -1);
         ServerPayload serverPayload = new ServerPayload(GameEvent.TABLE, playerTurnInfo);
-        String protocolString = ProtocolTranslationLayer.toProtocol(serverPayload);
+        String protocolString = ProtocolTranslationLayer.toServerProtocol(serverPayload);
 
         String expectedString = "TABLE~SB.5.3.11~player1.SB.3.3.X.2,player2.1.7.X.7.10";
         assertEquals(expectedString, protocolString);
@@ -198,7 +201,7 @@ class ServerProtocolTranslationLayerTester {
 
         for (GameEvent invalidMoveGameEvent : List.of(NOT_YOUR_TURN, DISCARD_PILE_IS_EMPTY, INVALID_CARD_FOR_BUILDING_PILE, CANNOT_DISCARD_TWICE, CANNOT_END_TURN_WITHOUT_DISCARDING)) {
             ServerPayload serverPayload = new ServerPayload(invalidMoveGameEvent, playerTurnInfo);
-            String protocolString = ProtocolTranslationLayer.toProtocol(serverPayload);
+            String protocolString = ProtocolTranslationLayer.toServerProtocol(serverPayload);
             String expectedString = "ERROR~206";
             assertEquals(expectedString, protocolString);
         }
@@ -213,7 +216,7 @@ class ServerProtocolTranslationLayerTester {
 
         for (GameEvent invalidMoveGameEvent : List.of(UNSUPPORTED_MOVE_TYPE)) {
             ServerPayload serverPayload = new ServerPayload(invalidMoveGameEvent, playerTurnInfo);
-            String protocolString = ProtocolTranslationLayer.toProtocol(serverPayload);
+            String protocolString = ProtocolTranslationLayer.toServerProtocol(serverPayload);
             String expectedString = "ERROR~205";
             assertEquals(expectedString, protocolString);
         }
@@ -229,7 +232,7 @@ class ServerProtocolTranslationLayerTester {
 
         for (GameEvent invalidMoveGameEvent : List.of(INDEX_OUT_OF_BOUNDS, CARD_VALUE_NOT_FOUND)) {
             ServerPayload serverPayload = new ServerPayload(invalidMoveGameEvent, playerTurnInfo);
-            String protocolString = ProtocolTranslationLayer.toProtocol(serverPayload);
+            String protocolString = ProtocolTranslationLayer.toServerProtocol(serverPayload);
             String expectedString = "ERROR~003";
             assertEquals(expectedString, protocolString);
         }
@@ -245,7 +248,7 @@ class ServerProtocolTranslationLayerTester {
 
         for (GameEvent invalidMoveGameEvent : List.of(CLIENT_DISCONNECTED)) {
             ServerPayload serverPayload = new ServerPayload(invalidMoveGameEvent, playerTurnInfo);
-            String protocolString = ProtocolTranslationLayer.toProtocol(serverPayload);
+            String protocolString = ProtocolTranslationLayer.toServerProtocol(serverPayload);
             String expectedString = "ERROR~103";
             assertEquals(expectedString, protocolString);
         }
@@ -262,12 +265,37 @@ class ServerProtocolTranslationLayerTester {
 
         for (GameEvent invalidMoveGameEvent : List.of(INVALID_PAYLOAD)) {
             ServerPayload serverPayload = new ServerPayload(invalidMoveGameEvent, playerTurnInfo);
-            String protocolString = ProtocolTranslationLayer.toProtocol(serverPayload);
+            String protocolString = ProtocolTranslationLayer.toServerProtocol(serverPayload);
             String expectedString = "ERROR~204";
             assertEquals(expectedString, protocolString);
         }
 
     }
+
+
+    @Test
+    void serverTranslationHandTester() {
+        String protocol = "HAND~1.2.3.4.SB";
+        assertEquals(protocol, fromServerProtocol(protocol).transformToProtocolString());
+    }
+
+
+
+    @Test
+    void serverTranslationWelcomeTester() {
+
+//        var welcome = new Welcome("test", new Feature[] {Feature.LOBBY, Feature.CHAT});
+//        System.out.println(welcome.transformToProtocolString());
+
+
+
+        String protocol = "WELCOME~test~C,L";
+        Command command = fromServerProtocol(protocol);
+        String actual = command.transformToProtocolString();
+        assertEquals(protocol, actual);
+    }
+
+
 
 
 

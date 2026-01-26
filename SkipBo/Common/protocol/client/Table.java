@@ -8,7 +8,7 @@ import SkipBo.Common.protocol.Command;
  */
 public class Table implements Command {
 
-    public static final String COMMAND = "TABLE";
+    public static final String COMMAND = clientSide.TABLE.toString();
 
     @Override
     public String transformToProtocolString() {

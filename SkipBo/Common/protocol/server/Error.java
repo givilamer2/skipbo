@@ -9,7 +9,7 @@ import SkipBo.Common.protocol.common.ErrorCode;
  */
 public class Error implements Command {
 
-    public static final String COMMAND = "ERROR";
+    public static final String COMMAND = serverSide.ERROR.toString();
     public ErrorCode errorCode;
 
     public Error(ErrorCode errorCode){

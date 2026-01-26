@@ -3,6 +3,8 @@ package SkipBo.Client;
 import SkipBo.Client.Interfaces.ClientModelObserver;
 import SkipBo.Common.Player;
 import SkipBo.Common.ServerToClient.PlayerTurnInfo;
+import SkipBo.Common.protocol.Command;
+import SkipBo.Common.protocol.server.Welcome;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -118,5 +120,16 @@ public class ClientModel {
 
     }
 
+    //ultimate translation layer right here lul;
+    public void updateState(Command command) {
 
+
+
+
+    }
+
+
+    public void initialiseWelcome(Welcome welcome) {
+        //ignore
+    }
 }

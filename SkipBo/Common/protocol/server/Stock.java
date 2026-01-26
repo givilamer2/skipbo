@@ -10,7 +10,7 @@ import SkipBo.Common.protocol.common.Card;
  */
 public class Stock implements Command {
 
-    public static final String COMMAND = "STOCK";
+    public static final String COMMAND = serverSide.STOCK.toString();
     public String topCard;
     public String player;
 

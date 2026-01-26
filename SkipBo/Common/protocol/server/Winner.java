@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
  */
 public class Winner implements Command {
 
-    public static final String COMMAND = "WINNER";
+    public static final String COMMAND = serverSide.WINNER.toString();
     public final List<Score> ScoreObjectList = new ArrayList<>();
 
     public Winner(PlayerTurnInfo playerTurnInfo){

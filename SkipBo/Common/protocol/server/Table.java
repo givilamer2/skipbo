@@ -16,7 +16,7 @@ import java.util.stream.Stream;
  */
 public class Table implements Command {
 
-    public static final String COMMAND = "TABLE";
+    public static final String COMMAND = serverSide.TABLE.toString();
     public String buildingPile1;
     public String buildingPile2;
     public String buildingPile3;

@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
  */
 public class Start implements Command {
 
-    public static final String COMMAND = "START";
+    public static final String COMMAND = serverSide.START.toString();
     public List<String> players;
 
 

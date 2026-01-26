@@ -7,6 +7,8 @@ import SkipBo.Common.Enums.PlayerMoveType;
 import SkipBo.Common.Enums.GameEvent;
 import SkipBo.Common.ServerToClient.ServerPayload;
 import SkipBo.Common.Utils;
+import SkipBo.Common.protocol.Command;
+import SkipBo.Common.protocol.server.Welcome;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -164,6 +166,9 @@ class ComputerPlayerTest implements ClientController_Interface {
     void onStateChanged() {
     }
 
+    @Override
+    public void handleServerCommand(Command serverCommand) {} //ignore lul
+
     /**
      * @Requires playerMove != null
      * @Ensures lastPlayerMove is set to the provided PlayerMove
@@ -186,4 +191,9 @@ class ComputerPlayerTest implements ClientController_Interface {
      */
     @Override
     public void handleServerPayload(ServerPayload serverPayload) {} //ignore
+
+    @Override
+    public void handleWelcome(Welcome welcome) {
+
+    }
 }

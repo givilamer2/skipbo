@@ -4,14 +4,16 @@ import SkipBo.Client.Interfaces.ClientController_Interface;
 import SkipBo.Common.Utils;
 import SkipBo.Common.Player;
 import SkipBo.Common.Enums.GameEvent;
-import SkipBo.Common.ServerToClient.ServerPayload;
+import SkipBo.Common.protocol.Command;
+import SkipBo.Common.protocol.ProtocolTranslationLayer;
+import SkipBo.Common.protocol.server.Welcome;
 
 import java.io.*;
 import java.net.Socket;
 
 public class ClientsServerHandler {
 
-    public final ObjectInputStream objectIn;
+    public final BufferedReader in;
     public final ObjectOutputStream objectOut;
     public final Socket serverConn;
     private ClientController_Interface clientController;
@@ -27,7 +29,7 @@ public class ClientsServerHandler {
      */
     public ClientsServerHandler(Socket serverConn) throws IOException {
         this.serverConn = serverConn;
-        this.objectIn = new ObjectInputStream(serverConn.getInputStream());
+        this.in = new BufferedReader(new InputStreamReader(serverConn.getInputStream()));
         this.objectOut = new ObjectOutputStream(serverConn.getOutputStream());
     }
 
@@ -50,8 +52,11 @@ public class ClientsServerHandler {
      */
     public boolean initialiseHandshake(Player playerInfo) {
         sendObject(playerInfo);
-        ServerPayload gameStartPayload = getServerPayload();
-        if (gameStartPayload != null  && gameStartPayload.gameEvent() == GameEvent.WELCOME) return true;
+        Command gameStartPayload = getServerCommand();
+        if (gameStartPayload instanceof Welcome welcome) {
+            clientController.handleWelcome(welcome);
+            return true;
+        }
         else return false;
     }
 
@@ -63,32 +68,39 @@ public class ClientsServerHandler {
      */
     public void startListeningForServerPayloads(){
         while (true) {
-            ServerPayload serverPayload = getServerPayload();
-            if (serverPayload == null) break;
-            clientController.handleServerPayload(serverPayload);
+            Command serverCommand = getServerCommand();
+            if (serverCommand == null) break;
+            clientController.handleServerCommand(serverCommand);
         }
         Thread.currentThread().interrupt();
     }
 
 
-    private ServerPayload getServerPayload(){
-        Object incomingObject = getObjectFromServer();
-        if (incomingObject instanceof ServerPayload serverPayload) return serverPayload;
-        else clientController.killEverything(GameEvent.INVALID_PAYLOAD);
-        return null;
+    private Command getServerCommand(){
+        String incomingProtocol = getProtocolFromServer();
+        Utils.debugPrint(incomingProtocol);
+        if (incomingProtocol == null) {
+            clientController.killEverything(GameEvent.INVALID_PAYLOAD);
+            return null;
+        }
+        Command translatedCommand = ProtocolTranslationLayer.fromServerProtocol(incomingProtocol);
+        if (translatedCommand == null) {
+            clientController.killEverything(GameEvent.INVALID_PAYLOAD);
+            return null;
+        }
+        return translatedCommand;
     }
 
-    private Object getObjectFromServer() {
+    private String getProtocolFromServer() {
         try {
-            Object incomingObject = objectIn.readObject();
-            Utils.debugPrint("Received " + incomingObject);
-            return incomingObject;
+            String incomingProtocol = in.readLine();
+            Utils.debugPrint("Received " + incomingProtocol);
+            return incomingProtocol;
         }
         catch (IOException e) {
             clientController.killEverything(GameEvent.SERVER_DISCONNECTED);
 
         }
-        catch (ClassNotFoundException ignored) {}
         return null;
     }
 

@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
  */
 public class Round implements Command {
 
-    public static final String COMMAND = "ROUND";
+    public static final String COMMAND = serverSide.ROUND.toString();
     public final List<Score> ScoreObjectList = new ArrayList<>();
 
     public Round(PlayerTurnInfo playerTurnInfo){

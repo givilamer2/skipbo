@@ -11,9 +11,13 @@ import SkipBo.Common.Enums.SyntaxValidationError;
 import SkipBo.Common.Player;
 import SkipBo.Common.Enums.GameEvent;
 import SkipBo.Common.Utils;
+import SkipBo.Common.protocol.Command;
+import SkipBo.Common.protocol.server.Chat;
+import SkipBo.Common.protocol.server.Hand;
 
 import java.io.*;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 public class PlayerTUI  implements SkipBoPlayer, ClientModelObserver {
@@ -100,6 +104,19 @@ public class PlayerTUI  implements SkipBoPlayer, ClientModelObserver {
     @Override
     public void handleChatFromYou(String message) {
         playerView.displayChatMessage(message);
+    }
+
+    @Override
+    public void handleServerCommand(Command command) {
+
+        switch (command) {
+            case Chat c-> {
+                playerView.displayChatMessage(c.message);
+            }
+            default -> {
+                playerView.printServerMessage(command.transformToProtocolString());
+            }
+        }
     }
 
     @Override

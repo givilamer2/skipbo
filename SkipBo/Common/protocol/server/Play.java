@@ -16,7 +16,7 @@ import java.util.List;
  */
 public class Play implements Command {
 
-    public static final String COMMAND = "PLAY";
+    public static final String COMMAND = serverSide.PLAY.toString();
     public String player;
     public Position from;
     public Position to;

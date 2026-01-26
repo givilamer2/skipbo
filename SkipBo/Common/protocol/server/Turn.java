@@ -9,7 +9,7 @@ import SkipBo.Common.protocol.Command;
  */
 public class Turn implements Command {
 
-    public static final String COMMAND = "TURN";
+    public static final String COMMAND = serverSide.TURN.toString();
     public String player;
 
     public Turn(PlayerTurnInfo playerTurnInfo){

@@ -44,8 +44,8 @@ public class ServersClientHandler {
         this.clientConn = clientConn;
         this.out = new PrintWriter(clientConn.getOutputStream(), true);
         this.in = new ObjectInputStream(clientConn.getInputStream());
-        this.player =  performHandshakeAndGetPlayer();
         this.networkController = networkController;
+        this.player =  performHandshakeAndGetPlayer();
         startServerHandler();
     }
 
@@ -230,6 +230,7 @@ public class ServersClientHandler {
 
 
         Command welcome = new Welcome(playerName, networkController.getSupportedFeatures());
+        sendCommand(welcome);
         networkController.broadcast(welcome);
 
         return player;

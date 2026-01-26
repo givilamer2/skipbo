@@ -12,7 +12,7 @@ import java.util.stream.Stream;
  */
 public class Hello implements Command {
 
-    public static final String COMMAND = "HELLO";
+    public static final String COMMAND = clientSide.HELLO.toString();
     public String playerName;
     public Feature[] supportedFeatures;
 

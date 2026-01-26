@@ -6,7 +6,7 @@ import SkipBo.Common.protocol.Command;
 
 public class Chat implements Command {
 
-    public static final String COMMAND = "TURN";
+    public static final String COMMAND = serverSide.CHAT.toString();
     public String player;
     public String message;
 
