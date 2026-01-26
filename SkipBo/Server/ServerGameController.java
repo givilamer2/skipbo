@@ -108,6 +108,11 @@ public class ServerGameController extends Thread implements SkipBoObserver, Netw
         throw new RuntimeException("Handshake should not be done in-Game");
     }
 
+    @Override
+    public void broadcast(Command command) {
+        throw new RuntimeException("Handshake should not be done in-Game");
+    }
+
 
     /**
      * @implSpec <b>@Ensures</b> correct payloads are sent to the clients for them to react to

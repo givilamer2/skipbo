@@ -51,4 +51,6 @@ public interface NetworkController {
     Feature[] getSupportedFeatures();
 
     Command validateConnectingPlayer(Player player);
+
+    void broadcast(Command command);
 }

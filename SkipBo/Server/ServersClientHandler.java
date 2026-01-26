@@ -229,7 +229,9 @@ public class ServersClientHandler {
         }
 
 
-        sendProtocol(new Welcome(playerName, networkController.getSupportedFeatures()).transformToProtocolString());
+        Command welcome = new Welcome(playerName, networkController.getSupportedFeatures());
+        networkController.broadcast(welcome);
+
         return player;
 
     }
