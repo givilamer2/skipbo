@@ -12,6 +12,7 @@ import SkipBo.Common.Utils;
 import SkipBo.Common.protocol.Command;
 import SkipBo.Common.protocol.common.ErrorCode;
 import SkipBo.Common.protocol.common.Feature;
+import SkipBo.Common.protocol.server.Chat;
 import SkipBo.Common.protocol.server.Error;
 import SkipBo.Server.Interfaces.NetworkController;
 
@@ -114,7 +115,7 @@ public class ServerLobbyManager extends Thread implements NetworkController {
         switch (playerMoveType) {
             case CHAT -> {
                 String formattedPlayerChatMessage = ServerView.formatPlayerChatMessage(playerMove, requestingPlayer);
-                broadcast()
+                broadcast(new Chat(requestingPlayer.getName(), formattedPlayerChatMessage));
                 ServerView.printLobbyMessage(formattedPlayerChatMessage);
             }
 
