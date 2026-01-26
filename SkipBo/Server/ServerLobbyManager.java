@@ -88,9 +88,11 @@ public class ServerLobbyManager extends Thread implements NetworkController {
      * @requires selectedClients != null
      */
     public void startGame(List<ServersClientHandler> selectedClients) {
-        for (ServersClientHandler selectedClient : selectedClients) {
-            removeClientFromLobbyNameList(selectedClient); //is this really necessary?
-        }
+//        for (ServersClientHandler selectedClient : selectedClients) {
+//            removeClientFromLobbyNameList(selectedClient); //is this really necessary?
+//        }
+
+
         ServerGameController newGame = new ServerGameController(selectedClients);
         gameControllers.put(newGame.getGameID(), newGame);
         gameControllerES.submit(newGame::start);
@@ -118,34 +120,49 @@ public class ServerLobbyManager extends Thread implements NetworkController {
             }
 
             case CREATE_LOBBY ->{
-                if (lobbies.contains(client)) {
+                if (lobbies.clientInALobby(client)) {
                     client.send(new Error(ErrorCode.COMMAND_NOT_ALLOWED));
                     return;
                 }
-                lobbies.create(client, (String) args.getFirst());
+                String newLobbyName = (String) args.getFirst();
+                if (!lobbies.validNewLobbyName(newLobbyName)) {
+                    client.send(new Error(ErrorCode.NAME_IN_USE));
+                }
+                else lobbies.create(client, newLobbyName);
             }
 
             case JOIN_LOBBY ->{
-                if (lobbies.contains(client)) {
+                if (lobbies.clientInALobby(client)) {
                     client.send(new Error(ErrorCode.COMMAND_NOT_ALLOWED));
                     return;
                 }
-                lobbies.join(client, (String) args.getFirst());
+
+                String lobbyName = (String) args.getFirst();
+                if (!lobbies.lobbyExists(lobbyName)) {
+                    client.send(new Error(ErrorCode.INVALID_ARGUMENT));
+                    return;
+                }
+                lobbies.join(client, lobbyName);
             }
 
-            case JOIN_LOBBY ->{
-                if (lobbies.contains(client)) {
+            case START_LOBBY ->{
+                String lobbyName = (String) args.getFirst();
+                if (!lobbies.lobbyExists(lobbyName)) {
+                    client.send(new Error(ErrorCode.INVALID_ARGUMENT));
+                    return;
+                }
+
+                if (!lobbies.clientInThisLobby(lobbyName, client)) {
                     client.send(new Error(ErrorCode.COMMAND_NOT_ALLOWED));
                     return;
                 }
-                lobbies.start(client, (String) args.getFirst());
+
+                lobbies.start(client, lobbyName);
             }
             case INFO -> {
                 String lobbyInfo = lobbies.getInfo();
                 client.send(lobbyInfo);
             }
-
-
 
             case HOST_GAME -> {
                 List playerNames = playerMove.arguments(); //might cause issues
